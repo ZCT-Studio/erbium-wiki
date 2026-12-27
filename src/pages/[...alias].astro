@@ -1,7 +1,7 @@
 ---
 import type { GetStaticPaths } from 'astro';
 import { getCollection } from 'astro:content';
-import { entryToContentSubpath, entryToPrimarySubpath } from '../lib/wikiRoutes';
+import { entryToContentSubpath, entryToPrimarySubpath, slugifySegment } from '../lib/wikiRoutes';
 
 interface AliasProps {
   mode: 'direct' | 'auto-lang';
@@ -27,6 +27,32 @@ export const getStaticPaths: GetStaticPaths = async () => {
 
   const aliasMap = new Map<string, AliasProps>();
 
+  // Index frontmatter title slugs per (locale, primarySubpath) so translated docs keep localized semantic aliases
+  // even when disk filenames follow the zh-cn source hierarchy (Crowdin convention).
+  const titleSlugByKey = new Map<string, string>();
+  for (const doc of docs) {
+    if (!doc.filePath || doc.id === '404') continue;
+    const primary = entryToPrimarySubpath(doc.filePath);
+    const rawTitle = doc.data.title?.trim();
+    if (rawTitle && primary.subpath) {
+      const slug = slugifySegment(rawTitle);
+      if (slug) titleSlugByKey.set(`${primary.locale}::${primary.subpath}`, slug);
+    }
+  }
+
+  const registerAlias = (aliasSlug: string, cleanId: string, meta: { title: string; description: string }) => {
+    if (!aliasSlug || aliasSlug === cleanId || aliasSlug === 'zh-cn' || aliasSlug === 'en-us') return;
+    if (aliasMap.has(aliasSlug)) return;
+    aliasMap.set(aliasSlug, {
+      mode: 'direct',
+      zhTarget: `/${cleanId}/`,
+      enTarget: `/${cleanId}/`,
+      ogTitle: meta.title,
+      ogDescription: meta.description,
+      ogImage: `${site}/og/${cleanId}.png`,
+    });
+  };
+
   for (const doc of docs) {
     if (!doc.filePath || doc.id === '404') continue;
     const primary = entryToPrimarySubpath(doc.filePath);
@@ -43,30 +69,32 @@ export const getStaticPaths: GetStaticPaths = async () => {
     else bucket.en = meta;
     byPrimarySubpath.set(primary.subpath, bucket);
 
-    // 1. Content-slug alias WITH locale prefix (e.g. /zh-cn/自定义内容/图标包制作/ -> /zh-cn/02/01/)
+    // 1. Filename-based content-slug aliases (with and without locale prefix)
     if (content.subpath && content.subpath !== primary.subpath) {
-      const aliasSlug = `${content.locale}/${content.subpath}`;
-      if (aliasSlug !== cleanId && !aliasMap.has(aliasSlug)) {
-        aliasMap.set(aliasSlug, {
-          mode: 'direct',
-          zhTarget: `/${cleanId}/`,
-          enTarget: `/${cleanId}/`,
-          ogTitle: meta.title,
-          ogDescription: meta.description,
-          ogImage: `${site}/og/${cleanId}.png`,
-        });
-      }
+      registerAlias(`${content.locale}/${content.subpath}`, cleanId, meta);
+      registerAlias(content.subpath, cleanId, meta);
+    }
 
-      // 2. Language-free content-slug alias (e.g. /自定义内容/图标包制作/ -> /zh-cn/02/01/)
-      if (!aliasMap.has(content.subpath) && content.subpath !== 'zh-cn' && content.subpath !== 'en-us') {
-        aliasMap.set(content.subpath, {
-          mode: 'direct',
-          zhTarget: `/${cleanId}/`,
-          enTarget: `/${cleanId}/`,
-          ogTitle: meta.title,
-          ogDescription: meta.description,
-          ogImage: `${site}/og/${cleanId}.png`,
-        });
+    // 2. Frontmatter-title-based semantic aliases (e.g. /en-us/custom-content/icon-packs/ -> /en-us/02/01/)
+    if (primary.subpath) {
+      const parts = primary.subpath.split('/').filter(Boolean);
+      const titleParts: string[] = [];
+      let allMatched = true;
+      for (let i = 0; i < parts.length; i++) {
+        const prefix = parts.slice(0, i + 1).join('/');
+        const segSlug = titleSlugByKey.get(`${primary.locale}::${prefix}`);
+        if (!segSlug) {
+          allMatched = false;
+          break;
+        }
+        titleParts.push(segSlug);
+      }
+      if (allMatched && titleParts.length > 0) {
+        const titleSubpath = titleParts.join('/');
+        if (titleSubpath !== primary.subpath) {
+          registerAlias(`${primary.locale}/${titleSubpath}`, cleanId, meta);
+          registerAlias(titleSubpath, cleanId, meta);
+        }
       }
     }
   }
