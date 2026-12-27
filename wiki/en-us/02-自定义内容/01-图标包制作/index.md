@@ -68,18 +68,18 @@ Lightweight pixel icons that can **automatically adapt to the player's active Er
 
 Theme tokens (case-insensitive, `_` and `-` ignored) automatically adjust between themes:
 
-| Token | Meaning |
-| --- | --- |
-| `${accent}` | Theme accent color |
-| `${ink}` / `${text}` | Primary text color |
-| `${muted}` | Muted text color |
-| `${warning}` | Warning highlight color |
-| `${border}` | Border color |
-| `${surface}` | Main surface background |
-| `${sidebar}` / `${toolbar}` | Sidebar / toolbar surface |
-| `${button}` / `${buttonHover}` | Button default / hover surface |
-| `${tooltip}` / `${tooltipBorder}` | Tooltip surface / border |
-| `${active}` / `${highlight}` | Active fill / highlight color |
+| Token                             | Meaning                        |
+| --------------------------------- | ------------------------------ |
+| `${accent}`                       | Theme accent color             |
+| `${ink}` / `${text}`              | Primary text color             |
+| `${muted}`                        | Muted text color               |
+| `${warning}`                      | Warning highlight color        |
+| `${border}`                       | Border color                   |
+| `${surface}`                      | Main surface background        |
+| `${sidebar}` / `${toolbar}`       | Sidebar / toolbar surface      |
+| `${button}` / `${buttonHover}`    | Button default / hover surface |
+| `${tooltip}` / `${tooltipBorder}` | Tooltip surface / border       |
+| `${active}` / `${highlight}`      | Active fill / highlight color  |
 
 ## Optional Translations
 
