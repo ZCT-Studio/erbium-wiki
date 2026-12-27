@@ -1,0 +1,184 @@
+---
+import ErbiumSearch from './ErbiumSearch.astro';
+import { getCollection } from 'astro:content';
+import { getFirstWikiHref } from '../lib/wikiNav';
+import { getCommitHash } from '../lib/buildInfo';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const { locale, id } = Astro.locals.starlightRoute;
+const isEn = locale === 'en-us';
+const commitHash = getCommitHash();
+
+const homeHref = isEn ? 'https://er.zct-studio.cn/en-us/' : 'https://er.zct-studio.cn/zh-cn/';
+const studioHref = isEn ? 'https://studio.er.zct-studio.cn/en-us/' : 'https://studio.er.zct-studio.cn/zh-cn/';
+
+// Preserve the exact same numeric doc path when toggling zh-cn <-> en-us if it exists
+const allDocs = await getCollection('docs');
+const docIdSet = new Set(allDocs.map((d) => d.id.replace(/^\/+|\/+$/g, '')));
+const cleanCurrentId = (id ?? '').replace(/^\/+|\/+$/g, '');
+const subpath = cleanCurrentId.replace(/^(?:zh-cn|en-us)\//, '');
+const zhCounterpart = subpath && docIdSet.has(`zh-cn/${subpath}`) ? `${base}/zh-cn/${subpath}/` : null;
+const enCounterpart = subpath && docIdSet.has(`en-us/${subpath}`) ? `${base}/en-us/${subpath}/` : null;
+
+const wikiZhHref = zhCounterpart ?? (await getFirstWikiHref('zh'));
+const wikiEnHref = enCounterpart ?? (await getFirstWikiHref('en'));
+
+const labels = isEn
+  ? {
+      studio: 'Icon Pack Studio',
+      auto: 'System',
+      dark: 'Erbium Dark',
+      light: 'Er₂O₃ Light',
+      toggleAria: 'Cycle color theme (System, Dark, Light)',
+    }
+  : {
+      studio: '图标包工坊',
+      auto: '跟随系统',
+      dark: 'Erbium 深色',
+      light: 'Er₂O₃ 浅色',
+      toggleAria: '切换配色主题（跟随系统 / 深色 / 浅色）',
+    };
+---
+
+<div class="erbium-wiki-header">
+  <div class="ewh-left">
+    <a href={homeHref} class="ewh-brand">
+      <img src={`${base}/proprietary/erbium-logo.png`} alt="Erbium" width="26" height="26" />
+      <span class="ewh-title">Erbium</span>
+    </a>
+    <a
+      href={`https://github.com/ZCT-Studio/erbium-wiki/commit/${commitHash}`}
+      target="_blank"
+      rel="noreferrer"
+      class="ewh-hash"
+      title={`Commit #${commitHash}`}
+    >
+      #{commitHash}
+    </a>
+  </div>
+
+  <div class="ewh-center">
+    <ErbiumSearch />
+  </div>
+
+  <div class="ewh-right">
+    <a href={studioHref} class="ewh-icon-btn" aria-label={labels.studio} title={labels.studio}>
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
+        <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
+        <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
+        <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
+        <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
+      </svg>
+    </a>
+
+    <a
+      href="https://github.com/ZCT-Studio/erbium-wiki"
+      target="_blank"
+      rel="noreferrer"
+      class="ewh-icon-btn"
+      aria-label="GitHub"
+      title="GitHub"
+    >
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path
+          d="M12 0.5C5.37 0.5 0 5.87 0 12.5C0 17.8 3.44 22.3 8.21 23.89C8.81 24 9.03 23.63 9.03 23.31C9.03 23.02 9.02 22.07 9.01 21.05C5.67 21.78 4.97 19.63 4.97 19.63C4.42 18.25 3.63 17.88 3.63 17.88C2.55 17.14 3.71 17.15 3.71 17.15C4.91 17.24 5.55 18.39 5.55 18.39C6.62 20.22 8.35 19.69 9.06 19.38C9.17 18.61 9.48 18.08 9.82 17.78C7.16 17.48 4.36 16.45 4.36 11.86C4.36 10.55 4.83 9.48 5.59 8.64C5.47 8.34 5.06 7.12 5.71 5.47C5.71 5.47 6.72 5.15 9.01 6.7C9.97 6.43 10.99 6.3 12.01 6.3C13.03 6.3 14.05 6.43 15.01 6.7C17.3 5.15 18.31 5.47 18.31 5.47C18.96 7.12 18.55 8.34 18.43 8.64C19.19 9.48 19.66 10.55 19.66 11.86C19.66 16.46 16.86 17.48 14.19 17.77C14.62 18.14 15 18.87 15 19.99C15 21.6 14.99 22.9 14.99 23.31C14.99 23.63 15.21 24.01 15.82 23.89C20.58 22.3 24.01 17.8 24.01 12.5C24.01 5.87 18.64 0.5 12 0.5Z"
+        ></path>
+      </svg>
+    </a>
+
+    <div class="ewh-segmented" role="group" aria-label="Language">
+      <a href={wikiZhHref} class={!isEn ? 'active' : ''} data-set-lang="zh-cn">中</a>
+      <a href={wikiEnHref} class={isEn ? 'active' : ''} data-set-lang="en-us">EN</a>
+    </div>
+
+    <button
+      type="button"
+      class="ewh-theme-btn"
+      id="wiki-theme-toggle"
+      data-label-auto={labels.auto}
+      data-label-dark={labels.dark}
+      data-label-light={labels.light}
+      aria-label={labels.toggleAria}
+    >
+      <span class="ewh-theme-dot" aria-hidden="true"></span>
+      <span class="ewh-theme-text" id="wiki-theme-label">{labels.auto}</span>
+    </button>
+  </div>
+</div>
+
+<script>
+  function writeSharedCookie(name: string, value: string) {
+    const host = window.location.hostname;
+    const isProd = host === 'er.zct-studio.cn' || host.endsWith('.er.zct-studio.cn');
+    const domain = isProd ? '; Domain=.er.zct-studio.cn; Secure' : '';
+    document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=31536000; SameSite=Lax${domain}`;
+  }
+
+  function readSharedCookie(name: string): string | null {
+    const m = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]+)`));
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+
+  document.querySelectorAll<HTMLAnchorElement>('[data-set-lang]').forEach((a) => {
+    a.addEventListener('click', () => {
+      const lang = a.dataset.setLang;
+      if (lang) {
+        writeSharedCookie('erbium_lang', lang);
+        localStorage.setItem('erbium_lang', lang);
+      }
+    });
+  });
+
+  const btn = document.getElementById('wiki-theme-toggle');
+  const label = document.getElementById('wiki-theme-label');
+  const media = window.matchMedia('(prefers-color-scheme: light)');
+  type ThemeMode = 'auto' | 'dark' | 'light';
+
+  function getStoredMode(): ThemeMode {
+    const raw = readSharedCookie('erbium_theme') ?? localStorage.getItem('starlight-theme');
+    return raw === 'dark' || raw === 'light' ? raw : 'auto';
+  }
+
+  function resolveTheme(mode: ThemeMode): 'dark' | 'light' {
+    return mode === 'auto' ? (media.matches ? 'light' : 'dark') : mode;
+  }
+
+  function applyMode(mode: ThemeMode) {
+    document.documentElement.setAttribute('data-theme', resolveTheme(mode));
+    if (btn && label) {
+      btn.setAttribute('data-mode', mode);
+      label.textContent =
+        mode === 'dark'
+          ? btn.getAttribute('data-label-dark') || 'Erbium Dark'
+          : mode === 'light'
+            ? btn.getAttribute('data-label-light') || 'Er₂O₃ Light'
+            : btn.getAttribute('data-label-auto') || 'System';
+    }
+  }
+
+  applyMode(getStoredMode());
+
+  btn?.addEventListener('click', () => {
+    const current = getStoredMode();
+    const next: ThemeMode = current === 'auto' ? 'dark' : current === 'dark' ? 'light' : 'auto';
+    writeSharedCookie('erbium_theme', next);
+    if (next === 'auto') localStorage.removeItem('starlight-theme');
+    else localStorage.setItem('starlight-theme', next);
+    applyMode(next);
+  });
+
+  media.addEventListener('change', () => {
+    if (getStoredMode() === 'auto') applyMode('auto');
+  });
+</script>

@@ -1,0 +1,143 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getCollection } from 'astro:content';
+import { entryToContentSubpath, entryToPrimarySubpath } from '../lib/wikiRoutes';
+
+interface AliasProps {
+  mode: 'direct' | 'auto-lang';
+  zhTarget: string;
+  enTarget: string;
+  ogTitle: string;
+  ogDescription: string;
+  ogImage: string;
+}
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const docs = await getCollection('docs');
+  const site = 'https://wiki.er.zct-studio.cn';
+
+  // Index primary docs by subpath so language-free routes know both zh & en targets
+  const byPrimarySubpath = new Map<
+    string,
+    {
+      zh?: { id: string; title: string; description: string };
+      en?: { id: string; title: string; description: string };
+    }
+  >();
+
+  const aliasMap = new Map<string, AliasProps>();
+
+  for (const doc of docs) {
+    if (!doc.filePath || doc.id === '404') continue;
+    const primary = entryToPrimarySubpath(doc.filePath);
+    const content = entryToContentSubpath(doc.filePath);
+    const cleanId = doc.id.replace(/^\/+|\/+$/g, '');
+    const meta = {
+      id: cleanId,
+      title: (doc.data.title ?? cleanId).trim(),
+      description: (doc.data.description ?? '').trim(),
+    };
+
+    const bucket = byPrimarySubpath.get(primary.subpath) ?? {};
+    if (primary.locale === 'zh-cn') bucket.zh = meta;
+    else bucket.en = meta;
+    byPrimarySubpath.set(primary.subpath, bucket);
+
+    // 1. Content-slug alias WITH locale prefix (e.g. /zh-cn/自定义内容/图标包制作/ -> /zh-cn/02/01/)
+    if (content.subpath && content.subpath !== primary.subpath) {
+      const aliasSlug = `${content.locale}/${content.subpath}`;
+      if (aliasSlug !== cleanId && !aliasMap.has(aliasSlug)) {
+        aliasMap.set(aliasSlug, {
+          mode: 'direct',
+          zhTarget: `/${cleanId}/`,
+          enTarget: `/${cleanId}/`,
+          ogTitle: meta.title,
+          ogDescription: meta.description,
+          ogImage: `${site}/og/${cleanId}.png`,
+        });
+      }
+
+      // 2. Language-free content-slug alias (e.g. /自定义内容/图标包制作/ -> /zh-cn/02/01/)
+      if (!aliasMap.has(content.subpath) && content.subpath !== 'zh-cn' && content.subpath !== 'en-us') {
+        aliasMap.set(content.subpath, {
+          mode: 'direct',
+          zhTarget: `/${cleanId}/`,
+          enTarget: `/${cleanId}/`,
+          ogTitle: meta.title,
+          ogDescription: meta.description,
+          ogImage: `${site}/og/${cleanId}.png`,
+        });
+      }
+    }
+  }
+
+  // 3. Language-free numeric/primary routes (e.g. /02/01/ -> auto-redirect by lang to /zh-cn/02/01/ or /en-us/02/01/)
+  for (const [subpath, bucket] of byPrimarySubpath.entries()) {
+    if (!subpath || subpath === 'zh-cn' || subpath === 'en-us') continue;
+    const zhDoc = bucket.zh ?? bucket.en!;
+    const enDoc = bucket.en ?? bucket.zh!;
+    const preferredOg = bucket.zh ?? bucket.en!;
+    aliasMap.set(subpath, {
+      mode: 'auto-lang',
+      zhTarget: `/${zhDoc.id}/`,
+      enTarget: `/${enDoc.id}/`,
+      ogTitle: preferredOg.title,
+      ogDescription: preferredOg.description,
+      ogImage: `${site}/og/${preferredOg.id}.png`,
+    });
+  }
+
+  return Array.from(aliasMap.entries()).map(([alias, props]) => ({
+    params: { alias },
+    props,
+  }));
+};
+
+const { mode, zhTarget, enTarget, ogTitle, ogDescription, ogImage } = Astro.props as AliasProps;
+const fallbackTarget = zhTarget;
+---
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="refresh" content={`2;url=${fallbackTarget}`} />
+    <title>{ogTitle} · Erbium Wiki</title>
+    {ogDescription && <meta name="description" content={ogDescription} />}
+    <meta name="theme-color" content="#f8edf3" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Erbium Wiki" />
+    <meta property="og:title" content={ogTitle} />
+    {ogDescription && <meta property="og:description" content={ogDescription} />}
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={ogTitle} />
+    {ogDescription && <meta name="twitter:description" content={ogDescription} />}
+    <meta name="twitter:image" content={ogImage} />
+    <script is:inline define:vars={{ mode, zhTarget, enTarget }}>
+      (() => {
+        if (mode === 'direct') {
+          window.location.replace(zhTarget + window.location.hash);
+          return;
+        }
+        const m = document.cookie.match(/(?:^|; )erbium_lang=([^;]+)/);
+        const saved = m ? decodeURIComponent(m[1]) : localStorage.getItem('erbium_lang');
+        if (saved === 'zh-cn') {
+          window.location.replace(zhTarget + window.location.hash);
+          return;
+        }
+        if (saved === 'en-us') {
+          window.location.replace(enTarget + window.location.hash);
+          return;
+        }
+        const langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+        const primary = String(langs[0] || '').toLowerCase();
+        const isZh = primary === 'zh' || primary.startsWith('zh-');
+        window.location.replace((isZh ? zhTarget : enTarget) + window.location.hash);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

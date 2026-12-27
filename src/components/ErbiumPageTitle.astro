@@ -1,0 +1,339 @@
+---
+const { id, entry, locale } = Astro.locals.starlightRoute;
+const isEn = locale === 'en-us';
+const is404 = id === '404' || entry?.id === '404';
+const title = entry.data.title;
+const rawBody = typeof entry.body === 'string' ? entry.body.trim() : '';
+const fullMarkdown = rawBody ? `# ${title}\n\n${rawBody}\n` : `# ${title}\n`;
+const safeMarkdown = fullMarkdown.replace(/<\/script/gi, '<\\/script');
+
+const copyLabel = isEn ? 'Copy Markdown' : '复制 Markdown';
+const copiedLabel = isEn ? 'Copied' : '已复制';
+---
+
+<div class="erbium-page-title-row">
+  <h1 id="_top">{title}</h1>
+  {
+    !is404 && (
+      <button
+        type="button"
+        class="erbium-copy-md-btn"
+        id="erbium-copy-md-btn"
+        data-copy-label={copyLabel}
+        data-copied-label={copiedLabel}
+        aria-label={copyLabel}
+        title={copyLabel}
+      >
+        <svg
+          class="icon-copy"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+        <svg
+          class="icon-check"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span id="erbium-copy-md-label">{copyLabel}</span>
+      </button>
+    )
+  }
+</div>
+
+{!is404 && <script type="text/plain" id="erbium-raw-markdown" set:html={safeMarkdown} />}
+
+<script>
+  /* 1. Copy Full Page Markdown Button */
+  const copyBtn = document.getElementById('erbium-copy-md-btn') as HTMLButtonElement | null;
+  const copyLabelEl = document.getElementById('erbium-copy-md-label');
+  const rawMdEl = document.getElementById('erbium-raw-markdown');
+
+  async function writeTextToClipboard(text: string): Promise<boolean> {
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // Fallback below
+      }
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  let copyResetTimer = 0;
+  copyBtn?.addEventListener('click', async () => {
+    const md = rawMdEl?.textContent ?? '';
+    if (!md) return;
+    const ok = await writeTextToClipboard(md);
+    if (!ok) return;
+    copyBtn.classList.add('is-copied');
+    if (copyLabelEl) copyLabelEl.textContent = copyBtn.dataset.copiedLabel ?? 'Copied';
+    window.clearTimeout(copyResetTimer);
+    copyResetTimer = window.setTimeout(() => {
+      copyBtn.classList.remove('is-copied');
+      if (copyLabelEl) copyLabelEl.textContent = copyBtn.dataset.copyLabel ?? 'Copy Markdown';
+    }, 1800);
+  });
+
+  /* 2. Selection-to-Markdown on Copy inside .sl-markdown-content */
+  function extractCodeBlock(el: Element): string {
+    const pre = el.tagName === 'PRE' ? el : el.querySelector('pre');
+    const lang =
+      pre?.getAttribute('data-language') ||
+      el.getAttribute('data-language') ||
+      pre?.querySelector('code')?.className.match(/language-([a-zA-Z0-9_-]+)/)?.[1] ||
+      '';
+    const ecLines = pre?.querySelectorAll('.ec-line');
+    let code = '';
+    if (ecLines && ecLines.length > 0) {
+      code = Array.from(ecLines)
+        .map((line) => (line.textContent ?? '').replace(/\n$/, ''))
+        .join('\n');
+    } else {
+      const clone = (pre ?? el).cloneNode(true) as Element;
+      clone.querySelectorAll('button, .copy, .sr-only').forEach((n) => n.remove());
+      code = (clone.textContent ?? '').replace(/^\n+|\n+$/g, '');
+    }
+    const fence = code.includes('```') ? '~~~~' : '```';
+    return `\n\n${fence}${lang}\n${code}\n${fence}\n\n`;
+  }
+
+  function convertTable(table: Element): string {
+    const rows = Array.from(table.querySelectorAll('tr'));
+    if (rows.length === 0) return '';
+    const matrix = rows.map((tr) =>
+      Array.from(tr.children)
+        .filter((c) => c.tagName === 'TH' || c.tagName === 'TD')
+        .map((cell) => inlineChildren(cell).trim().replace(/\n+/g, ' ').replace(/\|/g, '\\|')),
+    );
+    const colCount = Math.max(...matrix.map((r) => r.length), 0);
+    if (colCount === 0) return '';
+    const pad = (row: string[]) => {
+      const out = [...row];
+      while (out.length < colCount) out.push('');
+      return `| ${out.join(' | ')} |`;
+    };
+    const sep = `| ${Array.from({ length: colCount }, () => '---').join(' | ')} |`;
+    const lines = [pad(matrix[0]), sep, ...matrix.slice(1).map(pad)];
+    return `\n\n${lines.join('\n')}\n\n`;
+  }
+
+  function inlineChildren(node: Node): string {
+    let out = '';
+    node.childNodes.forEach((child) => {
+      out += nodeToMd(child, 0);
+    });
+    return out;
+  }
+
+  function nodeToMd(node: Node, listDepth: number): string {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return (node.textContent ?? '').replace(/\u00a0/g, ' ');
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+
+    const el = node as Element;
+    const tag = el.tagName.toLowerCase();
+
+    if (
+      el.classList.contains('sl-anchor-link') ||
+      el.classList.contains('sr-only') ||
+      el.classList.contains('copy') ||
+      tag === 'button' ||
+      tag === 'script' ||
+      tag === 'style'
+    ) {
+      return '';
+    }
+
+    if (el.classList.contains('expressive-code') || (tag === 'figure' && el.querySelector('pre')) || tag === 'pre') {
+      return extractCodeBlock(el);
+    }
+
+    if (el.classList.contains('erbium-alert')) {
+      const alertType = el.getAttribute('data-alert-type') || 'NOTE';
+      const bodyEl = el.querySelector('.erbium-alert-body') ?? el;
+      const inner = Array.from(bodyEl.childNodes)
+        .map((c) => nodeToMd(c, listDepth))
+        .join('')
+        .trim();
+      const quoted = inner
+        ? inner
+            .split('\n')
+            .map((line) => (line.trim() ? `> ${line}` : '>'))
+            .join('\n')
+        : '';
+      return quoted ? `\n\n> [!${alertType}]\n${quoted}\n\n` : `\n\n> [!${alertType}]\n\n`;
+    }
+
+    switch (tag) {
+      case 'h1':
+      case 'h2':
+      case 'h3':
+      case 'h4':
+      case 'h5':
+      case 'h6': {
+        const level = Number(tag[1]);
+        const text = inlineChildren(el).trim();
+        return text ? `\n\n${'#'.repeat(level)} ${text}\n\n` : '';
+      }
+      case 'p': {
+        const text = inlineChildren(el).trim();
+        return text ? `\n\n${text}\n\n` : '';
+      }
+      case 'br':
+        return '\n';
+      case 'hr':
+        return '\n\n---\n\n';
+      case 'strong':
+      case 'b': {
+        const text = inlineChildren(el).trim();
+        return text ? `**${text}**` : '';
+      }
+      case 'em':
+      case 'i': {
+        const text = inlineChildren(el).trim();
+        return text ? `*${text}*` : '';
+      }
+      case 'del':
+      case 's': {
+        const text = inlineChildren(el).trim();
+        return text ? `~~${text}~~` : '';
+      }
+      case 'code': {
+        const text = el.textContent ?? '';
+        const ticks = text.includes('`') ? '``' : '`';
+        return `${ticks}${text}${ticks}`;
+      }
+      case 'a': {
+        const text = inlineChildren(el).trim();
+        const href = el.getAttribute('href');
+        if (!text) return '';
+        return href ? `[${text}](${href})` : text;
+      }
+      case 'img': {
+        const alt = el.getAttribute('alt') ?? '';
+        const src = el.getAttribute('src') ?? '';
+        return src ? `![${alt}](${src})` : alt;
+      }
+      case 'blockquote': {
+        const inner = Array.from(el.childNodes)
+          .map((c) => nodeToMd(c, listDepth))
+          .join('')
+          .trim();
+        if (!inner) return '';
+        const quoted = inner
+          .split('\n')
+          .map((line) => (line.trim() ? `> ${line}` : '>'))
+          .join('\n');
+        return `\n\n${quoted}\n\n`;
+      }
+      case 'ul':
+      case 'ol': {
+        const isOrdered = tag === 'ol';
+        let idx = Number(el.getAttribute('start') ?? '1') || 1;
+        const indent = '  '.repeat(listDepth);
+        const items: string[] = [];
+        Array.from(el.children).forEach((child) => {
+          if (child.tagName.toLowerCase() !== 'li') return;
+          const marker = isOrdered ? `${idx++}. ` : '- ';
+          const parts: string[] = [];
+          const nested: string[] = [];
+          child.childNodes.forEach((sub) => {
+            if (sub.nodeType === Node.ELEMENT_NODE) {
+              const subTag = (sub as Element).tagName.toLowerCase();
+              if (subTag === 'ul' || subTag === 'ol') {
+                nested.push(nodeToMd(sub, listDepth + 1).trimEnd());
+                return;
+              }
+            }
+            parts.push(nodeToMd(sub, listDepth + 1));
+          });
+          const body = parts.join('').trim().replace(/\n{2,}/g, `\n${indent}  `);
+          let line = `${indent}${marker}${body}`;
+          if (nested.length > 0) {
+            line += `\n${nested.map((n) => n.replace(/^\n+/, '')).join('\n')}`;
+          }
+          items.push(line);
+        });
+        return items.length > 0 ? `\n\n${items.join('\n')}\n\n` : '';
+      }
+      case 'table':
+        return convertTable(el);
+      default: {
+        let out = '';
+        el.childNodes.forEach((child) => {
+          out += nodeToMd(child, listDepth);
+        });
+        return out;
+      }
+    }
+  }
+
+  function hasMarkdownFormatting(container: HTMLElement): boolean {
+    return Boolean(
+      container.querySelector(
+        'h1, h2, h3, h4, h5, h6, strong, b, em, i, del, s, code, pre, .expressive-code, .erbium-alert, a[href], img, ul, ol, li, blockquote, table, hr',
+      ),
+    );
+  }
+
+  document.addEventListener('copy', (e) => {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
+
+    const range = sel.getRangeAt(0);
+    const ancestor = range.commonAncestorContainer;
+    const ancestorEl = ancestor.nodeType === Node.ELEMENT_NODE ? (ancestor as Element) : ancestor.parentElement;
+    if (!ancestorEl) return;
+
+    const mdRoot = ancestorEl.closest('.sl-markdown-content');
+    if (!mdRoot) return;
+
+    // If user is selecting text inside a single code block or inline code, keep pure plain text
+    if (ancestorEl.closest('pre, code')) return;
+
+    const wrapper = document.createElement('div');
+    wrapper.appendChild(range.cloneContents());
+
+    if (!hasMarkdownFormatting(wrapper)) return;
+
+    const rawMd = nodeToMd(wrapper, 0)
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+
+    if (!rawMd || !e.clipboardData) return;
+
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', rawMd);
+    e.clipboardData.setData('text/html', wrapper.innerHTML);
+  });
+</script>

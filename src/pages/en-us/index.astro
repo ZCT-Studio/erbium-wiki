@@ -1,0 +1,18 @@
+---
+import { getFirstWikiHref } from '../../lib/wikiNav';
+
+const enHref = await getFirstWikiHref('en');
+---
+
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="refresh" content={`0;url=${enHref}`} />
+    <title>Erbium Wiki</title>
+    <script is:inline define:vars={{ enHref }}>
+      window.location.replace(enHref);
+    </script>
+  </head>
+  <body></body>
+</html>

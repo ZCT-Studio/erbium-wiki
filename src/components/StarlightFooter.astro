@@ -1,0 +1,134 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import EditLink from 'virtual:starlight/components/EditLink';
+import Pagination from 'virtual:starlight/components/Pagination';
+import { getFileContributors } from '../lib/contributors';
+import { getFileUpdatedInfo, formatLocalizedDateTime } from '../lib/buildInfo';
+
+const isEn = Astro.locals.starlightRoute.locale === 'en-us';
+const localeTag = isEn ? 'en' : 'zh-CN';
+const { id, entry } = Astro.locals.starlightRoute;
+const is404 = id === '404' || entry?.id === '404';
+const isCI = process.env.GITHUB_ACTIONS === 'true';
+const hasDocFile = !is404 && Boolean(entry?.filePath && fs.existsSync(path.resolve(entry.filePath)));
+const contributors = hasDocFile && isCI ? await getFileContributors(entry?.filePath) : [];
+const updatedInfo = hasDocFile ? getFileUpdatedInfo(entry?.filePath) : null;
+const updatedText = updatedInfo ? formatLocalizedDateTime(updatedInfo.iso, localeTag) : '';
+---
+
+<footer class:list={['sl-flex', 'erbium-wiki-footer-wrap', { 'is-no-doc': !hasDocFile }]}>
+  {
+    hasDocFile && updatedInfo && (
+      <div class="meta sl-flex">
+        <EditLink />
+        <span class="erbium-updated-at">
+          {isEn ? 'Updated on ' : '更新于 '}
+          <time datetime={updatedInfo.iso} data-local-time={updatedInfo.iso} data-locale={localeTag}>
+            {updatedText}
+          </time>
+          <span> | </span>
+          <a
+            href={`https://github.com/ZCT-Studio/erbium-wiki/commit/${updatedInfo.hash}`}
+            target="_blank"
+            rel="noreferrer"
+            class="erbium-updated-hash-link"
+            title={`Commit #${updatedInfo.hash}`}
+          >
+            <code class="erbium-updated-hash">#{updatedInfo.hash}</code>
+          </a>
+        </span>
+      </div>
+    )
+  }
+
+  {
+    hasDocFile && !isCI && (
+      <section class="erbium-contributors" aria-label={isEn ? 'Page contributors' : '本文贡献者'}>
+        <span class="erbium-contributors-label">
+          {isEn ? 'Contributors are not shown in local builds' : '本地构建不展示贡献者名单'}
+        </span>
+      </section>
+    )
+  }
+
+  {
+    isCI && contributors.length > 0 && (
+      <section class="erbium-contributors" aria-label={isEn ? 'Page contributors' : '本文贡献者'}>
+        <span class="erbium-contributors-label">{isEn ? 'Contributors:' : '本文贡献者：'}</span>
+        <div class="erbium-contributors-list">
+          {contributors.map((person) =>
+            person.profileUrl ? (
+              <a
+                href={person.profileUrl}
+                target="_blank"
+                rel="noreferrer"
+                class="erbium-contributor-avatar"
+                data-name={person.name}
+                aria-label={person.name}
+                title={person.name}
+              >
+                {person.avatarUrl ? (
+                  <img src={person.avatarUrl} alt={person.name} width="28" height="28" loading="lazy" />
+                ) : (
+                  <span class="erbium-avatar-fallback">{person.name.slice(0, 1).toUpperCase()}</span>
+                )}
+              </a>
+            ) : (
+              <span
+                class="erbium-contributor-avatar"
+                data-name={person.name}
+                aria-label={person.name}
+                title={person.name}
+              >
+                <span class="erbium-avatar-fallback">{person.name.slice(0, 1).toUpperCase()}</span>
+              </span>
+            ),
+          )}
+        </div>
+      </section>
+    )
+  }
+
+  <Pagination />
+
+  <div class="erbium-doc-footer">
+    <span class="erbium-doc-footer-meta">
+      <a href="https://github.com/ZCT-Studio/erbium-wiki" target="_blank" rel="noreferrer">Erbium-Wiki</a> ·{' '}
+      <a href="https://github.com/ZCT-Studio" target="_blank" rel="noreferrer">ZCT Studio</a> ·{' '}
+      <a href="https://github.com/ZCT-Studio/erbium-wiki/blob/main/LICENSE" target="_blank" rel="noreferrer">CC-BY-SA 4.0</a>
+    </span>
+    <span>
+      {
+        isEn ? (
+          <>
+            Powered by <a href="https://astro.build" target="_blank" rel="noreferrer">Astro</a> &amp;{' '}
+            <a href="https://starlight.astro.build" target="_blank" rel="noreferrer">Starlight</a>
+          </>
+        ) : (
+          <>
+            使用 <a href="https://astro.build" target="_blank" rel="noreferrer">Astro</a> &amp;{' '}
+            <a href="https://starlight.astro.build" target="_blank" rel="noreferrer">Starlight</a> 驱动
+          </>
+        )
+      }
+    </span>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll<HTMLTimeElement>('time[data-local-time]').forEach((el) => {
+    const iso = el.dataset.localTime;
+    const locale = el.dataset.locale || 'zh-CN';
+    if (!iso) return;
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return;
+    el.textContent = new Intl.DateTimeFormat(locale, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(d);
+  });
+</script>

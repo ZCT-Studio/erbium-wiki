@@ -1,0 +1,18 @@
+---
+import { getFirstWikiHref } from '../../lib/wikiNav';
+
+const zhHref = await getFirstWikiHref('zh');
+---
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="refresh" content={`0;url=${zhHref}`} />
+    <title>Erbium Wiki</title>
+    <script is:inline define:vars={{ zhHref }}>
+      window.location.replace(zhHref);
+    </script>
+  </head>
+  <body></body>
+</html>

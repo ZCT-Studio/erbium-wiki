@@ -1,0 +1,283 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const isEn = Astro.locals.starlightRoute.locale === 'en-us';
+const locale = isEn ? 'en' : 'zh';
+const indexUrl = `${base}/search-index.json`;
+
+const t = isEn
+  ? {
+      button: 'Search',
+      placeholder: 'Search docs…',
+      empty: 'No matching results found.',
+      hint: 'Enter keywords separated by spaces',
+      close: 'Close',
+    }
+  : {
+      button: '搜索文档',
+      placeholder: '搜索文档…',
+      empty: '未找到匹配的文档内容。',
+      hint: '输入关键词搜索，空格分隔多词需同时匹配',
+      close: '关闭',
+    };
+---
+
+<div class="erbium-search-root" data-search-index={indexUrl} data-search-locale={locale}>
+  <button
+    type="button"
+    class="erbium-search-trigger"
+    id="erbium-search-open"
+    aria-label={t.button}
+    title={`${t.button} (Ctrl K)`}
+  >
+    <svg
+      class="erbium-search-icon"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.1"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="7.5"></circle>
+      <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
+    </svg>
+    <span class="erbium-search-label">{t.button}</span>
+    <kbd class="erbium-search-kbd">Ctrl K</kbd>
+  </button>
+
+  <dialog class="erbium-search-dialog" id="erbium-search-dialog" aria-label={t.button}>
+    <div class="esd-frame">
+      <div class="esd-input-row">
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.1"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7.5"></circle>
+          <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
+        </svg>
+        <input
+          type="search"
+          id="erbium-search-input"
+          class="esd-input"
+          placeholder={t.placeholder}
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button type="button" class="esd-close" id="erbium-search-close" aria-label={t.close}>Esc</button>
+      </div>
+
+      <div
+        class="esd-results"
+        id="erbium-search-results"
+        data-empty-text={t.empty}
+        data-hint-text={t.hint}
+      >
+        <p class="esd-status">{t.hint}</p>
+      </div>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  interface SearchRecord {
+    locale: 'zh' | 'en';
+    docTitle: string;
+    sectionTitle: string;
+    href: string;
+    text: string;
+  }
+
+  const root = document.querySelector<HTMLElement>('.erbium-search-root');
+  const openBtn = document.getElementById('erbium-search-open');
+  const closeBtn = document.getElementById('erbium-search-close');
+  const dialog = document.getElementById('erbium-search-dialog') as HTMLDialogElement | null;
+  const input = document.getElementById('erbium-search-input') as HTMLInputElement | null;
+  const resultsEl = document.getElementById('erbium-search-results');
+
+  const indexUrl = root?.dataset.searchIndex ?? '';
+  const currentLocale = (root?.dataset.searchLocale as 'zh' | 'en') ?? 'zh';
+
+  let cachedRecords: SearchRecord[] | null = null;
+  let activeIndex = 0;
+
+  async function loadIndex(): Promise<SearchRecord[]> {
+    if (cachedRecords) return cachedRecords;
+    const res = await fetch(indexUrl);
+    const all = (await res.json()) as SearchRecord[];
+    cachedRecords = all.filter((r) => r.locale === currentLocale);
+    return cachedRecords;
+  }
+
+  function escapeHtml(str: string): string {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function highlightTerms(text: string, terms: string[]): string {
+    if (!text) return '';
+    const escaped = terms
+      .slice()
+      .sort((a, b) => b.length - a.length)
+      .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    if (escaped.length === 0) return escapeHtml(text);
+    const regex = new RegExp(`(${escaped.join('|')})`, 'gi');
+    return text
+      .split(regex)
+      .map((part, i) => (i % 2 === 1 ? `<mark>${escapeHtml(part)}</mark>` : escapeHtml(part)))
+      .join('');
+  }
+
+  function buildSnippet(text: string, terms: string[]): string {
+    if (!text) return '';
+    const lower = text.toLowerCase();
+    let firstPos = -1;
+    for (const term of terms) {
+      const idx = lower.indexOf(term);
+      if (idx !== -1 && (firstPos === -1 || idx < firstPos)) {
+        firstPos = idx;
+      }
+    }
+    const maxLen = 110;
+    if (firstPos === -1 || text.length <= maxLen) {
+      return text.slice(0, maxLen) + (text.length > maxLen ? '…' : '');
+    }
+    const start = Math.max(0, firstPos - 30);
+    const end = Math.min(text.length, start + maxLen);
+    return (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+  }
+
+  function updateActiveHighlight() {
+    if (!resultsEl) return;
+    const items = Array.from(resultsEl.querySelectorAll<HTMLAnchorElement>('.esd-item'));
+    items.forEach((el, i) => {
+      el.classList.toggle('is-active', i === activeIndex);
+    });
+    items[activeIndex]?.scrollIntoView({ block: 'nearest' });
+  }
+
+  async function runSearch(query: string) {
+    if (!resultsEl) return;
+    const trimmed = query.trim();
+    if (!trimmed) {
+      resultsEl.innerHTML = `<p class="esd-status">${escapeHtml(resultsEl.dataset.hintText || '')}</p>`;
+      activeIndex = 0;
+      return;
+    }
+
+    const terms = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
+    const records = await loadIndex();
+
+    const scored = records
+      .map((rec) => {
+        const docLow = rec.docTitle.toLowerCase();
+        const secLow = rec.sectionTitle.toLowerCase();
+        const txtLow = rec.text.toLowerCase();
+        const combined = `${docLow} ${secLow} ${txtLow}`;
+
+        // Every term must match as an exact contiguous substring
+        for (const term of terms) {
+          if (!combined.includes(term)) return null;
+        }
+
+        let score = 0;
+        for (const term of terms) {
+          if (docLow.includes(term)) score += 100;
+          if (secLow.includes(term)) score += 60;
+          if (txtLow.includes(term)) score += 12;
+        }
+        if (secLow === trimmed.toLowerCase() || docLow === trimmed.toLowerCase()) score += 80;
+
+        return { rec, score };
+      })
+      .filter((item): item is { rec: SearchRecord; score: number } => item !== null)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 15);
+
+    if (scored.length === 0) {
+      resultsEl.innerHTML = `<p class="esd-status">${escapeHtml(resultsEl.dataset.emptyText || '')}</p>`;
+      activeIndex = 0;
+      return;
+    }
+
+    activeIndex = 0;
+    resultsEl.innerHTML = scored
+      .map(({ rec }, idx) => {
+        const titleHtml = rec.sectionTitle
+          ? `<span class="esd-doc">${highlightTerms(rec.docTitle, terms)}</span><span class="esd-sep">›</span><span class="esd-sec">${highlightTerms(rec.sectionTitle, terms)}</span>`
+          : `<span class="esd-sec">${highlightTerms(rec.docTitle, terms)}</span>`;
+        const snippet = buildSnippet(rec.text, terms);
+        const snippetHtml = snippet ? `<p class="esd-snippet">${highlightTerms(snippet, terms)}</p>` : '';
+        return `<a href="${rec.href}" class="esd-item${idx === 0 ? ' is-active' : ''}">${`<div class="esd-item-head">${titleHtml}</div>`}${snippetHtml}</a>`;
+      })
+      .join('');
+
+    resultsEl.querySelectorAll<HTMLAnchorElement>('.esd-item').forEach((item, idx) => {
+      item.addEventListener('mouseenter', () => {
+        activeIndex = idx;
+        updateActiveHighlight();
+      });
+      item.addEventListener('click', () => {
+        dialog?.close();
+      });
+    });
+  }
+
+  function openSearch() {
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    loadIndex();
+    input?.focus();
+    input?.select();
+  }
+
+  openBtn?.addEventListener('click', openSearch);
+  closeBtn?.addEventListener('click', () => dialog?.close());
+
+  dialog?.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+
+  input?.addEventListener('input', () => {
+    runSearch(input.value);
+  });
+
+  input?.addEventListener('keydown', (e) => {
+    if (!resultsEl) return;
+    const items = resultsEl.querySelectorAll<HTMLAnchorElement>('.esd-item');
+    if (items.length === 0) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      activeIndex = (activeIndex + 1) % items.length;
+      updateActiveHighlight();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      activeIndex = (activeIndex - 1 + items.length) % items.length;
+      updateActiveHighlight();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      items[activeIndex]?.click();
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (dialog?.open) dialog.close();
+      else openSearch();
+    }
+  });
+</script>
