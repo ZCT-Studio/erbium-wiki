@@ -1,0 +1,57 @@
+name: Crowdin Sync
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'wiki/zh-cn/**'
+      - 'crowdin.yml'
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      upload_sources:
+        description: 'Upload zh-cn source files to Crowdin'
+        type: boolean
+        default: true
+      upload_translations:
+        description: 'Upload existing local translations to Crowdin (one-time import)'
+        type: boolean
+        default: false
+      download_translations:
+        description: 'Download translations from Crowdin and open PR'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: crowdin-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync with Crowdin
+        uses: crowdin/github-action@v2
+        with:
+          upload_sources: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.upload_sources) }}
+          upload_translations: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_translations }}
+          download_translations: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.download_translations) }}
+          skip_untranslated_files: true
+          localization_branch_name: l10n_main
+          commit_message: 'chore(i18n): sync Crowdin translations'
+          pull_request_title: 'chore(i18n): sync Crowdin translations'
+          pull_request_body: 'Translations synced automatically from [Crowdin](https://crowdin.com/project/erbium-wiki).'
+          pull_request_base_branch_name: main
+          config: crowdin.yml
+          project_id: ${{ secrets.CROWDIN_PROJECT_ID || vars.CROWDIN_PROJECT_ID }}
+          token: ${{ secrets.CROWDIN_TOKEN }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
