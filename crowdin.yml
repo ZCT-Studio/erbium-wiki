@@ -1,5 +1,4 @@
 preserve_hierarchy: true
-
 files:
   - source: /wiki/zh-cn/**/*.md
     translation: /wiki/%locale%/**/%original_file_name%
