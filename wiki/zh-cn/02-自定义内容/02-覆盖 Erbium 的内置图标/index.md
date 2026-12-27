@@ -20,17 +20,17 @@ Erbium 的内置图标全部使用 **`.json` 扩展名**（虽然文件后缀是
 
 所有内置图标位于 `assets/erbium/erbium/icons/`，以下列出常用分类（完整清单可在 [Erbium 源码仓库](https://github.com/ZCT-Studio/erbium/tree/main/platforms/minecraft/src/main/resources/assets/erbium/erbium/icons) 查看）：
 
-| 分类目录 | 示例路径（相对 `erbium/icons/`） | 用途 |
-| --- | --- | --- |
-| 根目录通用图标 | `erbium.json`、`keyboard.json`、`about.json`、`close.json`、`confirm.json`、`plus.json`、`enter.json`、`action_arrow.json` | 主界面、弹窗与常用操作图标 |
-| 平台与外部库 | `minecraft.json`、`fabric.json`、`forge.json`、`neoforge.json`、`emi.json`、`malilib.json`、`libipn.json` | 模组来源与外部按键库标识 |
-| `profile/` | `profile/user.json`、`profile/default.json`、`profile/add.json`、`profile/import.json`、`profile/keyboard.json`、`profile/shortcut.json` | 档案卡片与档案栏操作 |
-| `filter/` | `filter/all.json`、`filter/conflicts.json`、`filter/unbound.json` | 列表筛选按钮 |
-| `sort/` | `sort/minecraft_first.json`、`sort/mod_first.json`、`sort/text_asc.json`、`sort/text_desc.json` | 排序方式图标 |
-| `settings/` | `settings/general.json`、`settings/bindings.json`、`settings/conflicts.json`、`settings/profiles.json`、`settings/personalization.json`、`settings/themes.json`、`settings/achievements.json` | 设置侧边栏各分组图标 |
-| `theme/` | `theme/er2o3.json`、`theme/erbium_encounter.json`、`theme/optical_fiber.json` | 主题选择器预览图标 |
-| `achievement/` | `achievement/sparkle.json`、`achievement/hourglass.json`、`achievement/mouse.json` 等 | 成就卡片图标 |
-| `key/` | `key/windows.json`、`key/command.json`、`key/menu.json` | 特殊功能键图标 |
+| 分类目录           | 示例路径（相对 `erbium/icons/`）                                                                                                                                                                | 用途            |
+|----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------|
+| 根目录通用图标        | `erbium.json`、`keyboard.json`、`about.json`、`close.json`、`confirm.json`、`plus.json`、`enter.json`、`action_arrow.json`                                                                     | 主界面、弹窗与常用操作图标 |
+| 平台与外部库         | `minecraft.json`、`fabric.json`、`forge.json`、`neoforge.json`、`emi.json`、`malilib.json`、`libipn.json`                                                                                     | 模组来源与外部按键库标识  |
+| `profile/`     | `profile/user.json`、`profile/default.json`、`profile/add.json`、`profile/import.json`、`profile/keyboard.json`、`profile/shortcut.json`                                                     | 档案卡片与档案栏操作    |
+| `filter/`      | `filter/all.json`、`filter/conflicts.json`、`filter/unbound.json`                                                                                                                         | 列表筛选按钮        |
+| `sort/`        | `sort/minecraft_first.json`、`sort/mod_first.json`、`sort/text_asc.json`、`sort/text_desc.json`                                                                                            | 排序方式图标        |
+| `settings/`    | `settings/general.json`、`settings/bindings.json`、`settings/conflicts.json`、`settings/profiles.json`、`settings/personalization.json`、`settings/themes.json`、`settings/achievements.json` | 设置侧边栏各分组图标    |
+| `theme/`       | `theme/er2o3.json`、`theme/erbium_encounter.json`、`theme/optical_fiber.json`                                                                                                             | 主题选择器预览图标     |
+| `achievement/` | `achievement/sparkle.json`、`achievement/hourglass.json`、`achievement/mouse.json` 等                                                                                                      | 成就卡片图标        |
+| `key/`         | `key/windows.json`、`key/command.json`、`key/menu.json`                                                                                                                                   | 特殊功能键图标       |
 
 > **特殊动态图标**：`erbium:player_head` 默认动态渲染当前玩家头像；如果你在 `assets/erbium/erbium/icons/player_head.json`（或 `.png`）放置了同名文件，它也会被你的自定义图标覆盖。
 

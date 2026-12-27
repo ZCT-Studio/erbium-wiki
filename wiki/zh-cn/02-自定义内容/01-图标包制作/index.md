@@ -68,18 +68,18 @@ my-erbium-icons.zip
 
 使用 `${变量名}` 时（不区分大小写，忽略 `_` 和 `-`），图标会自动适配当前 Erbium 主题（例如暗色 Erbium 与浅色 Er₂O₃）：
 
-| 变量 | 用途说明 |
-| --- | --- |
-| `${accent}` | 主题强调色 |
-| `${ink}` / `${text}` | 主文字色 |
-| `${muted}` | 次要文字色 |
-| `${warning}` | 警告高亮色 |
-| `${border}` | 边框色 |
-| `${surface}` | 主背景面 |
-| `${sidebar}` / `${toolbar}` | 侧边栏 / 工具栏背景 |
-| `${button}` / `${buttonHover}` | 按钮默认 / 悬停背景 |
-| `${tooltip}` / `${tooltipBorder}` | 提示框背景 / 边框 |
-| `${active}` / `${highlight}` | 激活填充 / 高亮色 |
+| 变量                                | 用途说明        |
+|-----------------------------------|-------------|
+| `${accent}`                       | 主题强调色       |
+| `${ink}` / `${text}`              | 主文字色        |
+| `${muted}`                        | 次要文字色       |
+| `${warning}`                      | 警告高亮色       |
+| `${border}`                       | 边框色         |
+| `${surface}`                      | 主背景面        |
+| `${sidebar}` / `${toolbar}`       | 侧边栏 / 工具栏背景 |
+| `${button}` / `${buttonHover}`    | 按钮默认 / 悬停背景 |
+| `${tooltip}` / `${tooltipBorder}` | 提示框背景 / 边框  |
+| `${active}` / `${highlight}`      | 激活填充 / 高亮色  |
 
 ## 为图标添加翻译名称（可选）
 
