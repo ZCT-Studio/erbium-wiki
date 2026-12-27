@@ -108,6 +108,20 @@
   display: block;
 }
 
+.ewh-wiki-tag {
+  color: var(--sl-color-accent);
+  font-weight: 700;
+  font-size: 1.08rem;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  margin-inline-start: -0.2rem;
+  transition: opacity 150ms ease;
+}
+
+.ewh-wiki-tag:hover {
+  opacity: 0.8;
+}
+
 .ewh-hash {
   font-family: var(--sl-font-mono);
   font-size: 0.75rem;
@@ -405,6 +419,7 @@
     padding-inline-end: 2.75rem;
   }
   .ewh-title,
+  .ewh-wiki-tag,
   .ewh-hash,
   .ewh-theme-text {
     display: none;
@@ -755,6 +770,69 @@ h1#_top {
   margin-bottom: 0 !important;
 }
 
+/* Untranslated Fallback Notice & Sidebar Fallback Indicator */
+.erbium-fallback-alert {
+  margin-block: 0.75rem 0.25rem;
+}
+
+.erbium-fallback-alert .erbium-alert-body p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--sl-color-gray-2);
+}
+
+.erbium-fallback-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 8px;
+  margin: -6px -4px -6px 0.1rem;
+  border-radius: 6px;
+  color: #f0b44c;
+  flex-shrink: 0;
+  vertical-align: middle;
+  transition: background-color 150ms ease;
+}
+
+.erbium-fallback-badge:hover {
+  background-color: rgba(240, 180, 76, 0.14);
+}
+
+:root[data-theme='light'] .erbium-fallback-badge {
+  color: #b06200;
+}
+
+:root[data-theme='light'] .erbium-fallback-badge:hover {
+  background-color: rgba(176, 98, 0, 0.1);
+}
+
+.erbium-floating-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  max-width: 260px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background-color: var(--erbium-surface);
+  border: 1px solid var(--erbium-border-strong);
+  color: var(--sl-color-white);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: normal;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.erbium-floating-tooltip.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 /* =========================================================================
    Left Sidebar: All-Doc Expandable Sections + Pinned Bottom GitHub Edit
    ========================================================================= */
@@ -822,6 +900,39 @@ h1#_top {
 .erbium-sidebar-edit:hover {
   background-color: var(--sl-color-gray-5);
   color: var(--sl-color-accent);
+}
+
+.erbium-sidebar-home {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  margin-bottom: 0.65rem;
+  border-radius: 0.45rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--sl-color-gray-2);
+  text-decoration: none;
+  border: 1px solid transparent;
+  background-color: rgba(255, 173, 201, 0.06);
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+@media (max-width: 60rem) {
+  .erbium-sidebar-home {
+    display: flex;
+  }
+}
+
+.erbium-sidebar-home:hover {
+  background-color: rgba(255, 173, 201, 0.14);
+  border-color: var(--erbium-border-strong);
+  color: var(--sl-color-accent);
+}
+
+.erbium-sidebar-home svg {
+  flex-shrink: 0;
+  opacity: 0.85;
 }
 
 .erbium-nav-list {

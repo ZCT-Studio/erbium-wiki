@@ -14,6 +14,7 @@ export type SidebarLink = {
   label: string;
   href: string;
   isCurrent: boolean;
+  isFallback?: boolean;
   badge: undefined;
   attrs: Record<string, never>;
   headings?: TocHeading[];
@@ -28,6 +29,7 @@ export type SidebarGroup = {
   /** Present when the category folder contains a `.md` (or `index.md`) category document. */
   href?: string;
   isCurrent?: boolean;
+  isFallback?: boolean;
   headings?: TocHeading[];
 };
 
@@ -142,17 +144,29 @@ interface TreeNode {
   meta: ParsedOrder;
   children: Map<string, TreeNode>;
   indexDoc?: CollectionEntry<'docs'>;
+  indexHref?: string;
+  indexFallback?: boolean;
+  isFallbackFolder?: boolean;
   files: Array<{
     meta: ParsedOrder;
     doc: CollectionEntry<'docs'>;
+    href: string;
+    isFallback: boolean;
   }>;
+}
+
+function getFolderKey(meta: ParsedOrder): string {
+  return meta.order !== Number.MAX_SAFE_INTEGER ? `#${meta.order}` : meta.raw;
+}
+
+function getDocSubpath(doc: CollectionEntry<'docs'>): string {
+  return doc.id.replace(/^\/+|\/+$/g, '').replace(/^(?:zh-cn|en-us)\//, '');
 }
 
 function toSidebarEntries(node: TreeNode, currentPath: string): SidebarEntry[] {
   const combined: Array<{ meta: ParsedOrder; item: SidebarEntry }> = [];
 
-  for (const { meta, doc } of node.files) {
-    const href = buildHref(doc.id);
+  for (const { meta, doc, href, isFallback } of node.files) {
     const rawTitle = doc.data.title?.trim();
     const label = rawTitle ? parseOrderedName(rawTitle).label : meta.label;
     combined.push({
@@ -162,6 +176,7 @@ function toSidebarEntries(node: TreeNode, currentPath: string): SidebarEntry[] {
         label,
         href,
         isCurrent: normalizePath(href) === currentPath,
+        isFallback: isFallback || undefined,
         badge: undefined,
         attrs: {},
         headings: extractHeadingsFromFile(doc.filePath),
@@ -172,9 +187,10 @@ function toSidebarEntries(node: TreeNode, currentPath: string): SidebarEntry[] {
   for (const child of node.children.values()) {
     const childEntries = toSidebarEntries(child, currentPath);
     if (child.indexDoc) {
-      const href = buildHref(child.indexDoc.id);
+      const href = child.indexHref ?? buildHref(child.indexDoc.id);
       const isCurrent = normalizePath(href) === currentPath;
       const headings = extractHeadingsFromFile(child.indexDoc.filePath);
+      const isFallback = Boolean(child.indexFallback) || undefined;
       if (childEntries.length === 0) {
         combined.push({
           meta: child.meta,
@@ -183,6 +199,7 @@ function toSidebarEntries(node: TreeNode, currentPath: string): SidebarEntry[] {
             label: child.meta.label,
             href,
             isCurrent,
+            isFallback,
             badge: undefined,
             attrs: {},
             headings,
@@ -199,6 +216,7 @@ function toSidebarEntries(node: TreeNode, currentPath: string): SidebarEntry[] {
             badge: undefined,
             href,
             isCurrent,
+            isFallback,
             headings,
           } satisfies SidebarGroup,
         });
@@ -206,6 +224,8 @@ function toSidebarEntries(node: TreeNode, currentPath: string): SidebarEntry[] {
       continue;
     }
 
+    const allChildrenFallback =
+      childEntries.length > 0 && childEntries.every((entry) => Boolean(entry.isFallback));
     combined.push({
       meta: child.meta,
       item: {
@@ -214,11 +234,55 @@ function toSidebarEntries(node: TreeNode, currentPath: string): SidebarEntry[] {
         entries: childEntries,
         collapsed: false,
         badge: undefined,
+        isFallback: child.isFallbackFolder || allChildrenFallback || undefined,
       } satisfies SidebarGroup,
     });
   }
 
   return combined.sort((a, b) => compareOrdered(a.meta, b.meta)).map((entry) => entry.item);
+}
+
+function insertDocIntoTree(
+  root: TreeNode,
+  doc: CollectionEntry<'docs'>,
+  segments: string[],
+  href: string,
+  isFallback: boolean,
+) {
+  let cursor = root;
+  for (let i = 0; i < segments.length - 1; i++) {
+    const folderName = segments[i];
+    const meta = parseOrderedName(folderName);
+    const key = getFolderKey(meta);
+    let next = cursor.children.get(key);
+    if (!next) {
+      next = {
+        meta,
+        children: new Map(),
+        isFallbackFolder: isFallback,
+        files: [],
+      };
+      cursor.children.set(key, next);
+    }
+    cursor = next;
+  }
+
+  const rawFile = segments[segments.length - 1];
+  if (isCategoryIndexFile(rawFile) && segments.length > 1) {
+    if (!cursor.indexDoc) {
+      cursor.indexDoc = doc;
+      cursor.indexHref = href;
+      cursor.indexFallback = isFallback;
+    }
+  } else {
+    const fileName = rawFile.replace(/\.(md|mdx)$/i, '');
+    cursor.files.push({
+      meta: parseOrderedName(fileName),
+      doc,
+      href,
+      isFallback,
+    });
+  }
 }
 
 export async function buildLocaleSidebar(
@@ -233,34 +297,24 @@ export async function buildLocaleSidebar(
     files: [],
   };
 
+  const nativeSubpaths = new Set<string>();
+
   for (const doc of docs) {
     const segments = getRelativeWikiSegments(doc, isEn);
     if (!segments || segments.length === 0) continue;
+    nativeSubpaths.add(getDocSubpath(doc));
+    insertDocIntoTree(root, doc, segments, buildHref(doc.id), false);
+  }
 
-    let cursor = root;
-    for (let i = 0; i < segments.length - 1; i++) {
-      const folderName = segments[i];
-      let next = cursor.children.get(folderName);
-      if (!next) {
-        next = {
-          meta: parseOrderedName(folderName),
-          children: new Map(),
-          files: [],
-        };
-        cursor.children.set(folderName, next);
-      }
-      cursor = next;
-    }
-
-    const rawFile = segments[segments.length - 1];
-    if (isCategoryIndexFile(rawFile) && segments.length > 1) {
-      cursor.indexDoc = doc;
-    } else {
-      const fileName = rawFile.replace(/\.(md|mdx)$/i, '');
-      cursor.files.push({
-        meta: parseOrderedName(fileName),
-        doc,
-      });
+  // For non-default locale (en-us), include untranslated default-locale (zh-cn) pages as fallback entries
+  if (isEn) {
+    for (const doc of docs) {
+      const segments = getRelativeWikiSegments(doc, false);
+      if (!segments || segments.length === 0) continue;
+      const subpath = getDocSubpath(doc);
+      if (nativeSubpaths.has(subpath)) continue;
+      const fallbackHref = buildHref(`en-us/${subpath}`);
+      insertDocIntoTree(root, doc, segments, fallbackHref, true);
     }
   }
 

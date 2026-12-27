@@ -10,6 +10,7 @@ const isEn = locale === 'en-us';
 const commitHash = getCommitHash();
 
 const homeHref = isEn ? 'https://er.zct-studio.cn/en-us/' : 'https://er.zct-studio.cn/zh-cn/';
+const wikiHubHref = isEn ? `${base}/en-us/` : `${base}/zh-cn/`;
 const studioHref = isEn ? 'https://studio.er.zct-studio.cn/en-us/' : 'https://studio.er.zct-studio.cn/zh-cn/';
 
 // Preserve the exact same numeric doc path when toggling zh-cn <-> en-us if it exists
@@ -18,7 +19,10 @@ const docIdSet = new Set(allDocs.map((d) => d.id.replace(/^\/+|\/+$/g, '')));
 const cleanCurrentId = (id ?? '').replace(/^\/+|\/+$/g, '');
 const subpath = cleanCurrentId.replace(/^(?:zh-cn|en-us)\//, '');
 const zhCounterpart = subpath && docIdSet.has(`zh-cn/${subpath}`) ? `${base}/zh-cn/${subpath}/` : null;
-const enCounterpart = subpath && docIdSet.has(`en-us/${subpath}`) ? `${base}/en-us/${subpath}/` : null;
+const enCounterpart =
+  subpath && (docIdSet.has(`en-us/${subpath}`) || docIdSet.has(`zh-cn/${subpath}`))
+    ? `${base}/en-us/${subpath}/`
+    : null;
 
 const wikiZhHref = zhCounterpart ?? (await getFirstWikiHref('zh'));
 const wikiEnHref = enCounterpart ?? (await getFirstWikiHref('en'));
@@ -46,6 +50,7 @@ const labels = isEn
       <img src={`${base}/proprietary/erbium-logo.png`} alt="Erbium" width="26" height="26" />
       <span class="ewh-title">Erbium</span>
     </a>
+    <a href={wikiHubHref} class="ewh-wiki-tag" title={isEn ? 'Wiki Home' : '文档起始页'}>Wiki</a>
     <a
       href={`https://github.com/ZCT-Studio/erbium-wiki/commit/${commitHash}`}
       target="_blank"

@@ -1,0 +1,806 @@
+---
+import { getCollection } from 'astro:content';
+import { buildLocaleSidebar, type SidebarEntry } from '../lib/wikiNav';
+import { getCommitHash } from '../lib/buildInfo';
+
+interface Props {
+  lang: 'zh' | 'en';
+}
+
+const { lang } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const isEn = lang === 'en';
+const commitHash = getCommitHash();
+
+const homeHref = isEn ? 'https://er.zct-studio.cn/en-us/' : 'https://er.zct-studio.cn/zh-cn/';
+const studioHref = isEn ? 'https://studio.er.zct-studio.cn/en-us/' : 'https://studio.er.zct-studio.cn/zh-cn/';
+const zhHref = `${base}/zh-cn/`;
+const enHref = `${base}/en-us/`;
+
+const sidebar = await buildLocaleSidebar(isEn ? 'en-us' : 'zh-cn', '');
+const docs = await getCollection('docs');
+const descByHref = new Map<string, string>();
+for (const doc of docs) {
+  const cleanId = doc.id.replace(/^\/+|\/+$/g, '');
+  if (doc.data.description) {
+    descByHref.set(`${base}/${cleanId}/`, doc.data.description.trim());
+  }
+}
+
+function getDesc(href: string): string {
+  return descByHref.get(href) ?? descByHref.get(href.replace(/^\/en-us\//, '/zh-cn/')) ?? '';
+}
+
+interface HubCard {
+  label: string;
+  href: string;
+  code: string;
+  description: string;
+  isFallback?: boolean;
+  links: Array<{ label: string; href: string; isFallback?: boolean }>;
+}
+
+function collectLinks(
+  entries: SidebarEntry[],
+  out: Array<{ label: string; href: string; isFallback?: boolean }> = [],
+): Array<{ label: string; href: string; isFallback?: boolean }> {
+  for (const e of entries) {
+    if (e.type === 'link') {
+      out.push({ label: e.label, href: e.href, isFallback: e.isFallback });
+    } else {
+      if (e.href) out.push({ label: e.label, href: e.href, isFallback: e.isFallback });
+      collectLinks(e.entries, out);
+    }
+  }
+  return out;
+}
+
+const allCards: HubCard[] = sidebar.map((entry, idx) => {
+  if (entry.type === 'link') {
+    const code = entry.href.replace(/^\/?(?:zh-cn|en-us)\//, '').replace(/\/$/, '') || String(idx).padStart(2, '0');
+    return {
+      label: entry.label,
+      href: entry.href,
+      code,
+      description: getDesc(entry.href),
+      isFallback: entry.isFallback,
+      links: (entry.headings ?? []).slice(0, 4).map((h) => ({ label: h.text, href: `${entry.href}#${h.slug}` })),
+    };
+  }
+  const childLinks = collectLinks(entry.entries);
+  const targetHref = entry.href ?? childLinks[0]?.href ?? (isEn ? '/en-us/00/' : '/zh-cn/00/');
+  const code = targetHref.replace(/^\/?(?:zh-cn|en-us)\//, '').split('/')[0] || String(idx).padStart(2, '0');
+  return {
+    label: entry.label,
+    href: targetHref,
+    code,
+    description: getDesc(targetHref),
+    isFallback: entry.isFallback,
+    links: childLinks.slice(0, 4),
+  };
+});
+
+// Keep only 00 and 01 on the start page
+const cards = allCards.filter((c) => c.code === '00' || c.code === '01');
+const firstDocHref = allCards.find((c) => c.code === '00')?.href ?? allCards[0]?.href ?? (isEn ? '/en-us/00/' : '/zh-cn/00/');
+const ogImage = isEn ? 'https://wiki.er.zct-studio.cn/og/en-us.png' : 'https://wiki.er.zct-studio.cn/og/zh-cn.png';
+
+const t = isEn
+  ? {
+      pageTitle: 'Erbium Wiki · Official Documentation',
+      subtitle: 'Guides for players, modpack authors, server admins, and developers.',
+      searchPlaceholder: 'Search documentation…',
+      searchEmpty: 'No matching documentation found.',
+      browseAll: 'Open section →',
+      scrollEnter: 'Scroll down to enter Erbium Docs',
+      studioCardTitle: 'Erbium Icon Pack Studio',
+      studioCardDesc: 'Draw JSON / JSON5 pixel icons or upload PNGs and export a Minecraft resource pack locally.',
+      studioCardCta: 'Open Studio →',
+      studioTooltip: 'Icon Pack Studio',
+      themeAuto: 'System',
+      themeDark: 'Erbium Dark',
+      themeLight: 'Er₂O₃ Light',
+      poweredByPrefix: 'Powered by ',
+      poweredBySuffix: '',
+    }
+  : {
+      pageTitle: 'Erbium Wiki · 官方文档中心',
+      subtitle: '面向玩家、整合包作者、服主与开发者的完整使用与开发文档。',
+      searchPlaceholder: '搜索文档标题、章节或正文关键词…',
+      searchEmpty: '未找到匹配的文档内容。',
+      browseAll: '进入章节 →',
+      scrollEnter: '继续下滑进入 Erbium 文档',
+      studioCardTitle: 'Erbium 在线图标包工坊',
+      studioCardDesc: '纯浏览器本地制作图标包：上传 PNG 或自制像素画板实时同步 JSON / JSON5，一键打包下载。',
+      studioCardCta: '打开工坊 →',
+      studioTooltip: '图标包工坊',
+      themeAuto: '跟随系统',
+      themeDark: 'Erbium 深色',
+      themeLight: 'Er₂O₃ 浅色',
+      poweredByPrefix: '使用 ',
+      poweredBySuffix: ' 驱动',
+    };
+---
+
+<!DOCTYPE html>
+<html lang={isEn ? 'en-US' : 'zh-CN'} data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{t.pageTitle}</title>
+    <meta name="description" content={t.subtitle} />
+    <meta name="theme-color" content="#f8edf3" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Erbium Wiki" />
+    <meta property="og:title" content={t.pageTitle} />
+    <meta property="og:description" content={t.subtitle} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={t.pageTitle} />
+    <meta name="twitter:description" content={t.subtitle} />
+    <meta name="twitter:image" content={ogImage} />
+    <link rel="icon" type="image/png" href={`${base}/proprietary/erbium-logo.png`} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline>
+      (() => {
+        const m = document.cookie.match(/(?:^|; )erbium_theme=([^;]+)/);
+        const c = m ? decodeURIComponent(m[1]) : null;
+        if (c === 'dark' || c === 'light') localStorage.setItem('starlight-theme', c);
+        else if (c === 'auto') localStorage.removeItem('starlight-theme');
+        const stored = localStorage.getItem('starlight-theme');
+        const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+        const resolved = stored === 'light' || stored === 'dark' ? stored : prefersLight ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', resolved);
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand-wrap">
+          <a href={homeHref} class="brand">
+            <img class="brand-icon" src={`${base}/proprietary/erbium-logo.png`} alt="Erbium" width="26" height="26" />
+            <span class="brand-text">Erbium</span>
+          </a>
+          <a href={isEn ? `${base}/en-us/` : `${base}/zh-cn/`} class="brand-wiki" title={isEn ? 'Wiki Home' : '文档起始页'}>Wiki</a>
+          <a
+            href={`https://github.com/ZCT-Studio/erbium-wiki/commit/${commitHash}`}
+            target="_blank"
+            rel="noreferrer"
+            class="commit-hash"
+            title={`Commit #${commitHash}`}
+          >
+            #{commitHash}
+          </a>
+        </div>
+
+        <div class="header-controls">
+          <a href={studioHref} class="icon-link" aria-label={t.studioTooltip} title={t.studioTooltip}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
+              <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
+              <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
+              <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
+            </svg>
+          </a>
+
+          <a href="https://github.com/ZCT-Studio/erbium-wiki" target="_blank" rel="noreferrer" class="icon-link" aria-label="GitHub" title="GitHub">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 0.5C5.37 0.5 0 5.87 0 12.5C0 17.8 3.44 22.3 8.21 23.89C8.81 24 9.03 23.63 9.03 23.31C9.03 23.02 9.02 22.07 9.01 21.05C5.67 21.78 4.97 19.63 4.97 19.63C4.42 18.25 3.63 17.88 3.63 17.88C2.55 17.14 3.71 17.15 3.71 17.15C4.91 17.24 5.55 18.39 5.55 18.39C6.62 20.22 8.35 19.69 9.06 19.38C9.17 18.61 9.48 18.08 9.82 17.78C7.16 17.48 4.36 16.45 4.36 11.86C4.36 10.55 4.83 9.48 5.59 8.64C5.47 8.34 5.06 7.12 5.71 5.47C5.71 5.47 6.72 5.15 9.01 6.7C9.97 6.43 10.99 6.3 12.01 6.3C13.03 6.3 14.05 6.43 15.01 6.7C17.3 5.15 18.31 5.47 18.31 5.47C18.96 7.12 18.55 8.34 18.43 8.64C19.19 9.48 19.66 10.55 19.66 11.86C19.66 16.46 16.86 17.48 14.19 17.77C14.62 18.14 15 18.87 15 19.99C15 21.6 14.99 22.9 14.99 23.31C14.99 23.63 15.21 24.01 15.82 23.89C20.58 22.3 24.01 17.8 24.01 12.5C24.01 5.87 18.64 0.5 12 0.5Z"></path>
+            </svg>
+          </a>
+
+          <div class="segmented" role="group" aria-label="Language">
+            <a href={zhHref} class={!isEn ? 'active' : ''} data-set-lang="zh-cn">中</a>
+            <a href={enHref} class={isEn ? 'active' : ''} data-set-lang="en-us">EN</a>
+          </div>
+
+          <button
+            type="button"
+            class="theme-toggle"
+            id="hub-theme-toggle"
+            data-label-auto={t.themeAuto}
+            data-label-dark={t.themeDark}
+            data-label-light={t.themeLight}
+            aria-label={isEn ? 'Cycle theme' : '切换主题'}
+          >
+            <span class="theme-swatch" aria-hidden="true"></span>
+            <span class="theme-label" id="hub-theme-label">{t.themeAuto}</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="hub-main">
+      <section class="hub-hero">
+        <div class="hub-eyebrow">Erbium Wiki</div>
+        <h1>{isEn ? 'Documentation' : '文档中心'}</h1>
+        <p class="hub-sub">{t.subtitle}</p>
+
+        <div
+          class="hub-search-box"
+          id="hub-search-box"
+          data-index-url={`${base}/search-index.json`}
+          data-locale={isEn ? 'en' : 'zh'}
+          data-empty-text={t.searchEmpty}
+        >
+          <div class="hub-search-input-wrap">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7.5"></circle>
+              <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
+            </svg>
+            <input type="search" id="hub-search-input" placeholder={t.searchPlaceholder} autocomplete="off" />
+            <kbd>Ctrl K</kbd>
+          </div>
+          <div class="hub-search-results hidden" id="hub-search-results"></div>
+        </div>
+      </section>
+
+      <section class="hub-grid" aria-label={isEn ? 'Documentation sections' : '文档大区'}>
+        {
+          cards.map((card) => (
+            <article class="hub-card">
+              <div class="hub-card-head">
+                <a href={card.href} class="hub-card-title">
+                  <span>{card.label}</span>
+                  {card.isFallback && (
+                    <span class="hub-fallback-badge" data-tooltip="This content is not available in your language yet." aria-label="This content is not available in your language yet.">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12a9 9 0 1 0-9 9" />
+                        <path d="M3.6 9h16.8" />
+                        <path d="M3.6 15h8.4" />
+                        <path d="M11.5 3a17 17 0 0 0 0 18" />
+                        <path d="M12.5 3a17 17 0 0 1 2.6 8.5" />
+                        <path d="M18 13.5l4.2 7.2a.75.75 0 0 1-.65 1.12h-7.1a.75.75 0 0 1-.65-1.12L18 13.5Z" />
+                        <path d="M18 16.5v2" />
+                        <path d="M18 20.2h.01" />
+                      </svg>
+                    </span>
+                  )}
+                </a>
+                <span class="hub-card-code">/{card.code}</span>
+              </div>
+              {card.description && <p class="hub-card-desc">{card.description}</p>}
+              {card.links.length > 0 && (
+                <ul class="hub-card-links">
+                  {card.links.map((item) => (
+                    <li>
+                      <a href={item.href}>{item.label}</a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <a href={card.href} class="hub-card-more">
+                {t.browseAll}
+              </a>
+            </article>
+          ))
+        }
+      </section>
+
+      <section class="hub-studio-banner">
+        <div class="hub-studio-copy">
+          <div class="hub-studio-title">{t.studioCardTitle}</div>
+          <p>{t.studioCardDesc}</p>
+        </div>
+        <a href={studioHref} class="hub-studio-btn">{t.studioCardCta}</a>
+      </section>
+
+      <a href={firstDocHref} class="hub-scroll-cue" id="hub-scroll-cue" data-enter-href={firstDocHref}>
+        <span>{t.scrollEnter}</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </a>
+    </main>
+
+    <footer class="hub-footer">
+      <div class="hub-footer-inner">
+        <span>
+          <a href="https://github.com/ZCT-Studio/erbium-wiki" target="_blank" rel="noreferrer">Erbium-Wiki</a> ·{' '}
+          <a href="https://github.com/ZCT-Studio" target="_blank" rel="noreferrer">ZCT Studio</a> ·{' '}
+          <a href="https://github.com/ZCT-Studio/erbium-wiki/blob/main/LICENSE" target="_blank" rel="noreferrer">CC-BY-SA 4.0</a>
+        </span>
+        <span>
+          {t.poweredByPrefix}
+          <a href="https://astro.build" target="_blank" rel="noreferrer">Astro</a> &amp;{' '}
+          <a href="https://starlight.astro.build" target="_blank" rel="noreferrer">Starlight</a>
+          {t.poweredBySuffix}
+        </span>
+      </div>
+    </footer>
+
+    <script>
+      function writeSharedCookie(name: string, value: string) {
+        const host = window.location.hostname;
+        const isProd = host === 'er.zct-studio.cn' || host.endsWith('.er.zct-studio.cn');
+        const domain = isProd ? '; Domain=.er.zct-studio.cn; Secure' : '';
+        document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=31536000; SameSite=Lax${domain}`;
+      }
+
+      function readSharedCookie(name: string): string | null {
+        const m = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]+)`));
+        return m ? decodeURIComponent(m[1]) : null;
+      }
+
+      document.querySelectorAll<HTMLAnchorElement>('[data-set-lang]').forEach((a) => {
+        a.addEventListener('click', () => {
+          const lang = a.dataset.setLang;
+          if (lang) {
+            writeSharedCookie('erbium_lang', lang);
+            localStorage.setItem('erbium_lang', lang);
+          }
+        });
+      });
+
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('hub-theme-toggle');
+      const themeLabel = document.getElementById('hub-theme-label');
+      const media = window.matchMedia('(prefers-color-scheme: light)');
+      type ThemeMode = 'auto' | 'dark' | 'light';
+
+      function getStoredMode(): ThemeMode {
+        const raw = readSharedCookie('erbium_theme') ?? localStorage.getItem('starlight-theme');
+        return raw === 'dark' || raw === 'light' ? raw : 'auto';
+      }
+
+      function applyTheme(mode: ThemeMode) {
+        const resolved = mode === 'auto' ? (media.matches ? 'light' : 'dark') : mode;
+        root.setAttribute('data-theme', resolved);
+        if (themeBtn && themeLabel) {
+          themeBtn.setAttribute('data-mode', mode);
+          themeLabel.textContent =
+            mode === 'dark'
+              ? themeBtn.getAttribute('data-label-dark') || 'Erbium Dark'
+              : mode === 'light'
+                ? themeBtn.getAttribute('data-label-light') || 'Er₂O₃ Light'
+                : themeBtn.getAttribute('data-label-auto') || 'System';
+        }
+      }
+
+      applyTheme(getStoredMode());
+      themeBtn?.addEventListener('click', () => {
+        const cur = getStoredMode();
+        const next: ThemeMode = cur === 'auto' ? 'dark' : cur === 'dark' ? 'light' : 'auto';
+        writeSharedCookie('erbium_theme', next);
+        if (next === 'auto') localStorage.removeItem('starlight-theme');
+        else localStorage.setItem('starlight-theme', next);
+        applyTheme(next);
+      });
+      media.addEventListener('change', () => {
+        if (getStoredMode() === 'auto') applyTheme('auto');
+      });
+
+      // Live Local Search on Wiki Start Page
+      const searchBox = document.getElementById('hub-search-box');
+      const searchInput = document.getElementById('hub-search-input') as HTMLInputElement | null;
+      const resultsEl = document.getElementById('hub-search-results');
+      const indexUrl = searchBox?.dataset.indexUrl ?? '/search-index.json';
+      const currentLocale = searchBox?.dataset.locale ?? 'zh';
+      const emptyText = searchBox?.dataset.emptyText ?? 'No results';
+
+      interface SearchRecord {
+        locale: 'zh' | 'en';
+        docTitle: string;
+        sectionTitle: string;
+        href: string;
+        text: string;
+      }
+
+      let cached: SearchRecord[] | null = null;
+      async function loadRecords(): Promise<SearchRecord[]> {
+        if (cached) return cached;
+        try {
+          const res = await fetch(indexUrl);
+          const all = (await res.json()) as SearchRecord[];
+          cached = all.filter((r) => r.locale === currentLocale);
+        } catch {
+          cached = [];
+        }
+        return cached;
+      }
+
+      function escapeHtml(s: string): string {
+        return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c));
+      }
+
+      searchInput?.addEventListener('input', async () => {
+        if (!resultsEl) return;
+        const q = searchInput.value.trim();
+        if (!q) {
+          resultsEl.classList.add('hidden');
+          resultsEl.innerHTML = '';
+          return;
+        }
+        const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+        const records = await loadRecords();
+        const scored = records
+          .map((r) => {
+            const hay = `${r.docTitle} ${r.sectionTitle} ${r.text}`.toLowerCase();
+            if (!terms.every((t) => hay.includes(t))) return null;
+            let score = 0;
+            for (const t of terms) {
+              if (r.docTitle.toLowerCase().includes(t)) score += 10;
+              if (r.sectionTitle.toLowerCase().includes(t)) score += 7;
+              if (r.text.toLowerCase().includes(t)) score += 2;
+            }
+            return { r, score };
+          })
+          .filter((x): x is { r: SearchRecord; score: number } => x !== null)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 8);
+
+        resultsEl.classList.remove('hidden');
+        if (scored.length === 0) {
+          resultsEl.innerHTML = `<div class="hub-sr-empty">${escapeHtml(emptyText)}</div>`;
+          return;
+        }
+
+        resultsEl.innerHTML = scored
+          .map(({ r }) => {
+            const head = r.sectionTitle
+              ? `<strong>${escapeHtml(r.sectionTitle)}</strong><span>· ${escapeHtml(r.docTitle)}</span>`
+              : `<strong>${escapeHtml(r.docTitle)}</strong>`;
+            const snippet = r.text.slice(0, 92) + (r.text.length > 92 ? '…' : '');
+            return `<a class="hub-sr-item" href="${escapeHtml(r.href)}"><div class="hub-sr-head">${head}</div><p>${escapeHtml(snippet)}</p></a>`;
+          })
+          .join('');
+      });
+
+      document.addEventListener('pointerdown', (e) => {
+        if (!searchBox || !resultsEl || resultsEl.classList.contains('hidden')) return;
+        if (!searchBox.contains(e.target as Node)) resultsEl.classList.add('hidden');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          searchInput?.focus();
+        } else if (e.key === 'Escape') {
+          resultsEl?.classList.add('hidden');
+        }
+      });
+
+      // Seamless scroll / swipe down at bottom to enter 00 doc (one-way: 00 does NOT scroll back up)
+      const scrollCue = document.getElementById('hub-scroll-cue') as HTMLAnchorElement | null;
+      const enterHref = scrollCue?.dataset.enterHref ?? '';
+      let entering = false;
+      let wheelAccum = 0;
+      let wheelReset = 0;
+
+      function isAtBottom(): boolean {
+        return window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4;
+      }
+
+      function enterFirstDoc() {
+        if (entering || !enterHref) return;
+        entering = true;
+        document.body.classList.add('is-entering-doc');
+        window.setTimeout(() => {
+          window.location.href = enterHref;
+        }, 230);
+      }
+
+      window.addEventListener(
+        'wheel',
+        (e) => {
+          if (entering || !resultsEl?.classList.contains('hidden')) return;
+          if (e.deltaY > 0 && isAtBottom()) {
+            wheelAccum += e.deltaY;
+            window.clearTimeout(wheelReset);
+            wheelReset = window.setTimeout(() => {
+              wheelAccum = 0;
+            }, 220);
+            if (wheelAccum >= 80) {
+              enterFirstDoc();
+            }
+          }
+        },
+        { passive: true },
+      );
+
+      let touchStartY = 0;
+      let touchStartedBottom = false;
+      window.addEventListener(
+        'touchstart',
+        (e) => {
+          if (e.touches.length !== 1) return;
+          touchStartY = e.touches[0].clientY;
+          touchStartedBottom = isAtBottom();
+        },
+        { passive: true },
+      );
+
+      window.addEventListener(
+        'touchend',
+        (e) => {
+          if (entering || !touchStartedBottom || e.changedTouches.length !== 1) return;
+          if (!resultsEl?.classList.contains('hidden')) return;
+          const dy = touchStartY - e.changedTouches[0].clientY;
+          if (dy >= 52 && isAtBottom()) {
+            enterFirstDoc();
+          }
+        },
+        { passive: true },
+      );
+    </script>
+
+    <style is:global>
+      :root,
+      [data-theme='dark'] {
+        --bg: #160f15;
+        --bg-sidebar: #140d14;
+        --bg-surface: #221620;
+        --bg-surface-hover: #2d1d2b;
+        --bg-active: #54334a;
+        --ink: #ffedf5;
+        --muted: #d3a4ba;
+        --dim: #a67d93;
+        --accent: #ffadc9;
+        --accent-ink: #1a0d16;
+        --border: rgba(101, 68, 88, 0.56);
+        --border-strong: #9b637e;
+        --hero-glow: rgba(255, 173, 201, 0.14);
+      }
+
+      [data-theme='light'] {
+        --bg: #f8edf3;
+        --bg-sidebar: #f3dce8;
+        --bg-surface: #fbf3f7;
+        --bg-surface-hover: #f3dce8;
+        --bg-active: #eed3e2;
+        --ink: #492b3c;
+        --muted: #7f526c;
+        --dim: #9b718a;
+        --accent: #c83d7b;
+        --accent-ink: #fff8fc;
+        --border: rgba(207, 165, 190, 0.72);
+        --border-strong: #c83d7b;
+        --hero-glow: rgba(200, 61, 123, 0.1);
+      }
+
+      :root {
+        --font-sans: 'Plus Jakarta Sans', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background:
+          radial-gradient(65% 42% at 50% 0%, var(--hero-glow), transparent 72%),
+          var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.6;
+      }
+      a { color: inherit; text-decoration: none; }
+      button, input { font-family: inherit; color: inherit; }
+      .hidden { display: none !important; }
+
+      .site-header {
+        position: sticky; top: 0; z-index: 40; height: 60px;
+        background-color: var(--bg-sidebar); border-bottom: 1px solid var(--border);
+      }
+      .header-inner {
+        max-width: 1120px; height: 100%; margin: 0 auto; padding: 0 20px;
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      }
+      .brand-wrap { display: inline-flex; align-items: center; gap: 8px; }
+      .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 1.15rem; font-weight: 800; }
+      .brand-icon { width: 26px; height: 26px; object-fit: contain; display: block; }
+      .brand-wiki {
+        color: var(--accent);
+        font-size: 1.08rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin-inline-start: -3px;
+        transition: opacity 150ms ease;
+      }
+      .brand-wiki:hover { opacity: 0.8; }
+      .commit-hash { font-family: var(--font-mono); font-size: 0.75rem; color: var(--dim); }
+      .commit-hash:hover { color: var(--accent); text-decoration: underline; }
+
+      .header-controls { display: inline-flex; align-items: center; gap: 8px; }
+      .icon-link {
+        display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+        border-radius: 6px; border: 1px solid var(--border); background-color: var(--bg-surface); color: var(--muted);
+      }
+      .icon-link:hover { border-color: var(--border-strong); color: var(--ink); }
+      .segmented {
+        display: inline-flex; height: 34px; padding: 2px; border-radius: 6px;
+        border: 1px solid var(--border); background-color: var(--bg-surface);
+      }
+      .segmented a { display: inline-flex; align-items: center; padding: 0 9px; border-radius: 4px; font-size: 0.82rem; color: var(--muted); }
+      .segmented a.active { background-color: var(--bg-active); color: var(--ink); }
+      .theme-toggle {
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+        width: 124px; height: 34px; border-radius: 6px; border: 1px solid var(--border);
+        background-color: var(--bg-surface); font-size: 0.82rem; cursor: pointer;
+      }
+      .theme-swatch { width: 9px; height: 9px; border-radius: 50%; background-color: var(--accent); }
+      .theme-toggle[data-mode='auto'] .theme-swatch { background: linear-gradient(135deg, var(--accent) 50%, var(--dim) 50%); }
+
+      .hub-main {
+        flex: 1 1 auto;
+        width: 100%;
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 48px 20px 44px;
+        display: flex;
+        flex-direction: column;
+        gap: 36px;
+      }
+
+      .hub-hero { text-align: center; display: flex; flex-direction: column; align-items: center; }
+      .hub-eyebrow {
+        font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600;
+        color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px;
+      }
+      .hub-hero h1 { margin: 0 0 10px; font-size: clamp(2rem, 4.5vw, 2.8rem); font-weight: 800; letter-spacing: -0.03em; }
+      .hub-sub { margin: 0 0 26px; color: var(--muted); max-width: 52ch; }
+
+      .hub-search-box { position: relative; width: min(560px, 100%); }
+      .hub-search-input-wrap {
+        display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px;
+        border-radius: 12px; border: 1px solid var(--border-strong); background-color: var(--bg-surface);
+        color: var(--muted); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+      }
+      .hub-search-input-wrap input {
+        flex: 1 1 auto; border: none; background: transparent; outline: none; font-size: 0.94rem; color: var(--ink);
+      }
+      .hub-search-input-wrap kbd {
+        font-family: var(--font-mono); font-size: 0.72rem; padding: 2px 6px;
+        border-radius: 5px; border: 1px solid var(--border); background-color: var(--bg); color: var(--dim);
+      }
+      .hub-search-results {
+        position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 30;
+        max-height: 360px; overflow-y: auto; text-align: left;
+        border-radius: 12px; border: 1px solid var(--border-strong); background-color: var(--bg-surface);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34); padding: 6px;
+      }
+      .hub-sr-empty { padding: 18px; text-align: center; color: var(--dim); font-size: 0.85rem; }
+      .hub-sr-item {
+        display: block; padding: 9px 12px; border-radius: 8px;
+        transition: background-color 130ms ease;
+      }
+      .hub-sr-item:hover { background-color: var(--bg-surface-hover); }
+      .hub-sr-head { display: flex; align-items: baseline; gap: 6px; font-size: 0.86rem; }
+      .hub-sr-head span { font-size: 0.76rem; color: var(--muted); }
+      .hub-sr-item p { margin: 3px 0 0; font-size: 0.78rem; color: var(--dim); }
+
+      .hub-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+      }
+      .hub-card {
+        display: flex; flex-direction: column; gap: 10px;
+        padding: 20px 22px; border-radius: 14px;
+        border: 1px solid var(--border); background-color: var(--bg-surface);
+        transition: border-color 160ms ease, transform 160ms ease;
+      }
+      .hub-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+      .hub-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .hub-card-title { display: inline-flex; align-items: center; gap: 6px; font-size: 1.08rem; font-weight: 700; color: var(--ink); }
+      .hub-card-title:hover { color: var(--accent); }
+      .hub-fallback-badge {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 8px;
+        margin: -6px -4px -6px 0;
+        border-radius: 6px;
+        color: #f0b44c;
+        transition: background-color 150ms ease;
+      }
+      .hub-fallback-badge:hover { background-color: rgba(240, 180, 76, 0.14); }
+      [data-theme='light'] .hub-fallback-badge { color: #b06200; }
+      [data-theme='light'] .hub-fallback-badge:hover { background-color: rgba(176, 98, 0, 0.1); }
+      .hub-fallback-badge::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 50%;
+        transform: translateX(-50%) translateY(4px);
+        padding: 4px 10px;
+        border-radius: 6px;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-strong);
+        color: var(--ink);
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: 1.4;
+        white-space: nowrap;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 150ms ease, transform 150ms ease;
+        z-index: 30;
+      }
+      .hub-fallback-badge:hover::after,
+      .hub-fallback-badge:focus-visible::after {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+      .hub-card-code {
+        font-family: var(--font-mono); font-size: 0.72rem; color: var(--accent);
+        padding: 2px 7px; border-radius: 999px; background-color: var(--bg); border: 1px solid var(--border);
+      }
+      .hub-card-desc { margin: 0; font-size: 0.85rem; color: var(--muted); line-height: 1.55; }
+      .hub-card-links {
+        list-style: none; margin: 4px 0 0; padding: 10px 0 0;
+        border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 5px;
+      }
+      .hub-card-links a { font-size: 0.84rem; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+      .hub-card-links a::before { content: '›'; color: var(--accent); font-weight: 700; }
+      .hub-card-links a:hover { color: var(--ink); }
+      .hub-card-more { margin-top: auto; padding-top: 6px; font-size: 0.82rem; font-weight: 600; color: var(--accent); }
+      .hub-card-more:hover { text-decoration: underline; }
+
+      .hub-studio-banner {
+        display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+        padding: 18px 22px; border-radius: 14px;
+        border: 1px solid var(--border); background-color: var(--bg-surface);
+      }
+      .hub-studio-title { font-weight: 700; font-size: 0.98rem; margin-bottom: 2px; }
+      .hub-studio-copy p { margin: 0; font-size: 0.84rem; color: var(--muted); }
+      .hub-studio-btn {
+        padding: 9px 18px; border-radius: 8px; background-color: var(--accent);
+        color: var(--accent-ink); font-weight: 700; font-size: 0.85rem; white-space: nowrap;
+      }
+      .hub-studio-btn:hover { filter: brightness(1.06); }
+
+      .hub-scroll-cue {
+        align-self: center;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        color: var(--dim);
+        transition: color 150ms ease, transform 150ms ease;
+      }
+      .hub-scroll-cue:hover {
+        color: var(--accent);
+        transform: translateY(2px);
+      }
+
+      body {
+        transition: opacity 230ms cubic-bezier(0.22, 1, 0.36, 1), transform 230ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      body.is-entering-doc {
+        opacity: 0;
+        transform: translateY(-24px);
+      }
+
+      .hub-footer { border-top: 1px solid var(--border); background-color: var(--bg-sidebar); padding: 16px 20px; font-size: 0.8rem; color: var(--muted); }
+      .hub-footer-inner {
+        max-width: 1040px; margin: 0 auto;
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px;
+      }
+      .hub-footer a:hover { color: var(--accent); text-decoration: underline; }
+
+      @media (max-width: 720px) {
+        .brand-text, .brand-wiki, .commit-hash, .theme-label, .hub-search-input-wrap kbd { display: none; }
+        .icon-link, .theme-toggle { width: 32px; height: 32px; }
+        .segmented { height: 32px; }
+        .hub-main { padding: 28px 14px 32px; gap: 24px; }
+      }
+    </style>
+  </body>
+</html>

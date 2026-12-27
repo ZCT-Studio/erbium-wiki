@@ -11,12 +11,20 @@ const currentTocItems = ((toc?.items ?? []) as TocHeading[])
     children: (item.children ?? []).filter((sub) => sub.depth <= 3).map((sub) => ({ ...sub, children: [] })),
   }));
 const isEn = Astro.locals.starlightRoute.locale === 'en-us';
+const hubHref = isEn ? '/en-us/' : '/zh-cn/';
 const githubEditHref = editUrl?.href ?? 'https://github.com/ZCT-Studio/erbium-wiki';
 ---
 
 <div class="erbium-sidebar-shell">
   <div class="erbium-sidebar-scroll">
     <nav class="erbium-sidebar-nav" aria-label={Astro.locals.t('sidebarNav.accessibleLabel')}>
+      <a href={hubHref} class="erbium-sidebar-home">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        <span>{isEn ? 'Wiki Home' : '文档起始页'}</span>
+      </a>
       <ErbiumSidebarSublist sublist={sidebar as SidebarEntry[]} currentTocItems={currentTocItems} />
     </nav>
 
@@ -157,7 +165,43 @@ const githubEditHref = editUrl?.href ?? 'https://github.com/ZCT-Studio/erbium-wi
       });
     });
 
-    // 3. Scrollspy highlight for active section of current page
+    // 3. Unified floating tooltip for sidebar fallback badges (never clipped by scroll container)
+    let tipEl = document.getElementById('erbium-floating-tooltip');
+    if (!tipEl) {
+      tipEl = document.createElement('div');
+      tipEl.id = 'erbium-floating-tooltip';
+      tipEl.className = 'erbium-floating-tooltip';
+      tipEl.setAttribute('role', 'tooltip');
+      document.body.appendChild(tipEl);
+    }
+
+    const showTip = (target: HTMLElement) => {
+      const text = target.dataset.tooltip;
+      if (!text || !tipEl) return;
+      tipEl.textContent = text;
+      tipEl.classList.add('is-visible');
+      const rect = target.getBoundingClientRect();
+      const tipRect = tipEl.getBoundingClientRect();
+      const left = Math.max(10, Math.min(window.innerWidth - tipRect.width - 10, rect.left + rect.width / 2 - tipRect.width / 2));
+      const top = rect.top - tipRect.height - 8 < 8 ? rect.bottom + 8 : rect.top - tipRect.height - 8;
+      tipEl.style.left = `${left}px`;
+      tipEl.style.top = `${top}px`;
+    };
+
+    const hideTip = () => {
+      tipEl?.classList.remove('is-visible');
+    };
+
+    document.querySelectorAll<HTMLElement>('.erbium-fallback-badge[data-tooltip]').forEach((badge) => {
+      if (badge.dataset.tipBound === 'true') return;
+      badge.dataset.tipBound = 'true';
+      badge.addEventListener('pointerenter', () => showTip(badge));
+      badge.addEventListener('pointerleave', hideTip);
+      badge.addEventListener('focusin', () => showTip(badge));
+      badge.addEventListener('focusout', hideTip);
+    });
+
+    // 4. Scrollspy highlight for active section of current page
     const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.erbium-toc-link[data-toc-slug]'));
     if (tocLinks.length === 0) return;
 

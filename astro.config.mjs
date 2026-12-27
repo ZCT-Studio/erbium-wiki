@@ -62,6 +62,7 @@ export default defineConfig({
         Footer: './src/components/StarlightFooter.astro',
         Sidebar: './src/components/ErbiumSidebar.astro',
         PageTitle: './src/components/ErbiumPageTitle.astro',
+        FallbackContentNotice: './src/components/ErbiumFallbackNotice.astro',
         TableOfContents: './src/components/EmptyToc.astro',
         MobileTableOfContents: './src/components/EmptyToc.astro',
       },

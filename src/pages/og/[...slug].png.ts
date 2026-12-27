@@ -8,6 +8,7 @@ interface OgProps {
   title: string;
   description: string;
   pathLabel: string;
+  fallbackBadge?: string;
 }
 
 function escapeXml(str: string): string {
@@ -66,7 +67,7 @@ function getLogoDataUri(): string {
   return cachedLogoDataUri;
 }
 
-function buildCardSvg({ title, description, pathLabel }: OgProps): string {
+function buildCardSvg({ title, description, pathLabel, fallbackBadge }: OgProps): string {
   const titleLines = wrapText(title, 30, 2);
   const descLines = description ? wrapText(description, 60, 3) : [];
   const logoUri = getLogoDataUri();
@@ -89,6 +90,23 @@ function buildCardSvg({ title, description, pathLabel }: OgProps): string {
 
   const logoSvg = logoUri
     ? `<image href="${logoUri}" x="96" y="76" width="54" height="54" preserveAspectRatio="xMidYMid meet" />`
+    : '';
+
+  const fallbackBadgeSvg = fallbackBadge
+    ? `<g transform="translate(804, 80)">
+    <rect x="0" y="0" width="300" height="46" rx="12" fill="#b06200" fill-opacity="0.09" stroke="#b06200" stroke-opacity="0.42" stroke-width="1.5" />
+    <g transform="translate(18, 11)" fill="none" stroke="#b06200" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12a9 9 0 1 0-9 9" />
+      <path d="M3.6 9h16.8" />
+      <path d="M3.6 15h8.4" />
+      <path d="M11.5 3a17 17 0 0 0 0 18" />
+      <path d="M12.5 3a17 17 0 0 1 2.6 8.5" />
+      <path d="M18 13.5l4.2 7.2a.75.75 0 0 1-.65 1.12h-7.1a.75.75 0 0 1-.65-1.12L18 13.5Z" />
+      <path d="M18 16.5v2" />
+      <path d="M18 20.2h.01" />
+    </g>
+    <text x="54" y="30" font-family="'Plus Jakarta Sans','Microsoft YaHei',sans-serif" font-size="21" font-weight="700" fill="#b06200">${escapeXml(fallbackBadge)}</text>
+  </g>`
     : '';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
@@ -119,7 +137,8 @@ function buildCardSvg({ title, description, pathLabel }: OgProps): string {
 
   <!-- Brand Header -->
   ${logoSvg}
-  <text x="168" y="114" font-family="'Plus Jakarta Sans','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="30" font-weight="800" fill="#492b3c">Erbium Wiki</text>
+  <text x="168" y="114" font-family="'Plus Jakarta Sans','Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="30" font-weight="800" fill="#492b3c">Erbium <tspan fill="#c83d7b">Wiki</tspan></text>
+  ${fallbackBadgeSvg}
 
   <!-- Article Title -->
   ${titleSvg}
@@ -136,7 +155,8 @@ function buildCardSvg({ title, description, pathLabel }: OgProps): string {
 
 export const getStaticPaths: GetStaticPaths = async () => {
   const docs = await getCollection('docs');
-  return docs
+  const existingSlugs = new Set(docs.map((doc) => doc.id.replace(/^\/+|\/+$/g, '')));
+  const docPaths = docs
     .filter((doc) => doc.id !== '404')
     .map((doc) => {
       const slug = doc.id.replace(/^\/+|\/+$/g, '');
@@ -149,6 +169,55 @@ export const getStaticPaths: GetStaticPaths = async () => {
         } satisfies OgProps,
       };
     });
+
+  // Fallback OG cards for untranslated en-us routes (falling back to zh-cn content)
+  const fallbackPaths = docs
+    .filter((doc) => doc.id.startsWith('zh-cn/'))
+    .map((doc) => {
+      const subpath = doc.id.replace(/^\/+|\/+$/g, '').slice('zh-cn/'.length);
+      const enSlug = `en-us/${subpath}`;
+      if (existingSlugs.has(enSlug)) return null;
+      return {
+        params: { slug: enSlug },
+        props: {
+          title: (doc.data.title ?? subpath).trim(),
+          description: (doc.data.description ?? '').trim(),
+          pathLabel: `wiki.er.zct-studio.cn/${enSlug}/`,
+          fallbackBadge: 'Untranslated · zh-CN',
+        } satisfies OgProps,
+      };
+    })
+    .filter((x): x is { params: { slug: string }; props: OgProps } => x !== null);
+
+  // Start page cards: bilingual for language-free root (/), single-language for /zh-cn/ and /en-us/
+  const hubPaths = [
+    {
+      params: { slug: 'hub' },
+      props: {
+        title: '文档中心 · Documentation',
+        description: 'Erbium 官方双语文档站 · Official bilingual documentation for players, modpacks, servers, and developers.',
+        pathLabel: 'wiki.er.zct-studio.cn/',
+      } satisfies OgProps,
+    },
+    {
+      params: { slug: 'zh-cn' },
+      props: {
+        title: '文档中心',
+        description: '面向玩家、整合包作者、服主与开发者的 Erbium 官方中文文档。',
+        pathLabel: 'wiki.er.zct-studio.cn/zh-cn/',
+      } satisfies OgProps,
+    },
+    {
+      params: { slug: 'en-us' },
+      props: {
+        title: 'Documentation',
+        description: 'Official Erbium documentation for players, modpack authors, server admins, and developers.',
+        pathLabel: 'wiki.er.zct-studio.cn/en-us/',
+      } satisfies OgProps,
+    },
+  ];
+
+  return [...hubPaths, ...docPaths, ...fallbackPaths];
 };
 
 export const GET: APIRoute = async ({ props }) => {
