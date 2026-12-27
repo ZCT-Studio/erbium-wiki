@@ -191,12 +191,14 @@ function toSidebarEntries(node: TreeNode, currentPath: string): SidebarEntry[] {
       const isCurrent = normalizePath(href) === currentPath;
       const headings = extractHeadingsFromFile(child.indexDoc.filePath);
       const isFallback = Boolean(child.indexFallback) || undefined;
+      const indexTitle = child.indexDoc.data.title?.trim();
+      const groupLabel = indexTitle ? parseOrderedName(indexTitle).label : child.meta.label;
       if (childEntries.length === 0) {
         combined.push({
           meta: child.meta,
           item: {
             type: 'link',
-            label: child.meta.label,
+            label: groupLabel,
             href,
             isCurrent,
             isFallback,
@@ -210,7 +212,7 @@ function toSidebarEntries(node: TreeNode, currentPath: string): SidebarEntry[] {
           meta: child.meta,
           item: {
             type: 'group',
-            label: child.meta.label,
+            label: groupLabel,
             entries: childEntries,
             collapsed: false,
             badge: undefined,

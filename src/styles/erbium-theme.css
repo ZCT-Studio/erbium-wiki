@@ -1349,6 +1349,26 @@ h1#_top {
   transform: translateX(-50%) translateY(0);
 }
 
+.erbium-crowdin-dot {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--sl-color-accent);
+  color: #1a0d16;
+  border: 1.5px solid var(--sl-color-bg);
+  pointer-events: none;
+}
+
+:root[data-theme='light'] .erbium-crowdin-dot {
+  color: #fff8fc;
+}
+
 .erbium-doc-footer {
   margin-top: 0.75rem;
   padding-top: 0.9rem;

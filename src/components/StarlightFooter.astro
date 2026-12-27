@@ -57,34 +57,47 @@ const updatedText = updatedInfo ? formatLocalizedDateTime(updatedInfo.iso, local
       <section class="erbium-contributors" aria-label={isEn ? 'Page contributors' : '本文贡献者'}>
         <span class="erbium-contributors-label">{isEn ? 'Contributors:' : '本文贡献者：'}</span>
         <div class="erbium-contributors-list">
-          {contributors.map((person) =>
-            person.profileUrl ? (
+          {contributors.map((person) => {
+            const tipText = person.fromCrowdin
+              ? `${person.name} · ${isEn ? 'Crowdin Translator' : 'Crowdin 译者'}`
+              : person.name;
+            const crowdinBadge = person.fromCrowdin ? (
+              <span class="erbium-crowdin-dot" aria-hidden="true">
+                <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M2 12h20" />
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                </svg>
+              </span>
+            ) : null;
+
+            return person.profileUrl ? (
               <a
                 href={person.profileUrl}
                 target="_blank"
                 rel="noreferrer"
-                class="erbium-contributor-avatar"
-                data-name={person.name}
-                aria-label={person.name}
-                title={person.name}
+                class:list={['erbium-contributor-avatar', { 'is-crowdin': person.fromCrowdin }]}
+                data-name={tipText}
+                aria-label={tipText}
               >
                 {person.avatarUrl ? (
                   <img src={person.avatarUrl} alt={person.name} width="28" height="28" loading="lazy" />
                 ) : (
                   <span class="erbium-avatar-fallback">{person.name.slice(0, 1).toUpperCase()}</span>
                 )}
+                {crowdinBadge}
               </a>
             ) : (
               <span
-                class="erbium-contributor-avatar"
-                data-name={person.name}
-                aria-label={person.name}
-                title={person.name}
+                class:list={['erbium-contributor-avatar', { 'is-crowdin': person.fromCrowdin }]}
+                data-name={tipText}
+                aria-label={tipText}
               >
                 <span class="erbium-avatar-fallback">{person.name.slice(0, 1).toUpperCase()}</span>
+                {crowdinBadge}
               </span>
-            ),
-          )}
+            );
+          })}
         </div>
       </section>
     )
