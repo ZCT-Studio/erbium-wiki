@@ -4,7 +4,7 @@ import path from 'node:path';
 import EditLink from 'virtual:starlight/components/EditLink';
 import Pagination from 'virtual:starlight/components/Pagination';
 import { getFileContributors } from '../lib/contributors';
-import { getFileUpdatedInfo, formatLocalizedDateTime } from '../lib/buildInfo';
+import { getBuildTimeIso, getFileUpdatedInfo, formatLocalizedDateTime } from '../lib/buildInfo';
 
 const isEn = Astro.locals.starlightRoute.locale === 'en-us';
 const localeTag = isEn ? 'en' : 'zh-CN';
@@ -15,6 +15,8 @@ const hasDocFile = !is404 && Boolean(entry?.filePath && fs.existsSync(path.resol
 const contributors = hasDocFile && isCI ? await getFileContributors(entry?.filePath) : [];
 const updatedInfo = hasDocFile ? getFileUpdatedInfo(entry?.filePath) : null;
 const updatedText = updatedInfo ? formatLocalizedDateTime(updatedInfo.iso, localeTag) : '';
+const buildTimeIso = getBuildTimeIso();
+const buildTimeText = formatLocalizedDateTime(buildTimeIso, localeTag);
 const crowdinTranslateHref = isEn
   ? 'https://crowdin.com/project/erbium-wiki/en-US'
   : 'https://crowdin.com/project/erbium-wiki';
@@ -136,26 +138,60 @@ const crowdinTranslateHref = isEn
   <Pagination />
 
   <div class="erbium-doc-footer">
-    <span class="erbium-doc-footer-meta">
-      <a href="https://github.com/ZCT-Studio/erbium-wiki" target="_blank" rel="noreferrer">Erbium-Wiki</a> ·{' '}
-      <a href="https://github.com/ZCT-Studio" target="_blank" rel="noreferrer">ZCT Studio</a> ·{' '}
-      <a href="https://github.com/ZCT-Studio/erbium-wiki/blob/main/LICENSE" target="_blank" rel="noreferrer">CC-BY-SA 4.0</a>
-    </span>
-    <span>
-      {
-        isEn ? (
-          <>
-            Powered by <a href="https://astro.build" target="_blank" rel="noreferrer">Astro</a> &amp;{' '}
-            <a href="https://starlight.astro.build" target="_blank" rel="noreferrer">Starlight</a>
-          </>
-        ) : (
-          <>
-            使用 <a href="https://astro.build" target="_blank" rel="noreferrer">Astro</a> &amp;{' '}
-            <a href="https://starlight.astro.build" target="_blank" rel="noreferrer">Starlight</a> 驱动
-          </>
-        )
-      }
-    </span>
+    <div class="erbium-doc-footer-left">
+      <span class="erbium-doc-footer-meta">
+        <a href="https://github.com/ZCT-Studio/erbium-wiki" target="_blank" rel="noreferrer">Erbium-Wiki</a> ·{' '}
+        <a href="https://github.com/ZCT-Studio" target="_blank" rel="noreferrer">ZCT Studio</a> ·{' '}
+        <a href="https://github.com/ZCT-Studio/erbium-wiki/blob/main/LICENSE" target="_blank" rel="noreferrer">CC-BY-SA 4.0</a>
+      </span>
+      <a
+        href="https://crowdin.com/?utm_term=click-badge-add-on"
+        target="_blank"
+        rel="noreferrer"
+        class="erbium-crowdin-badge-link"
+        aria-label="Localized with Crowdin"
+      >
+        <img
+          class="crowdin-badge-dark"
+          src="https://badges.crowdin.net/badge/light/crowdin-on-dark.png"
+          srcset="https://badges.crowdin.net/badge/light/crowdin-on-dark.png 1x, https://badges.crowdin.net/badge/light/crowdin-on-dark@2x.png 2x"
+          alt="Crowdin | Agile localization for tech companies"
+          height="30"
+          loading="lazy"
+        />
+        <img
+          class="crowdin-badge-light"
+          src="https://badges.crowdin.net/badge/dark/crowdin-on-light.png"
+          srcset="https://badges.crowdin.net/badge/dark/crowdin-on-light.png 1x, https://badges.crowdin.net/badge/dark/crowdin-on-light@2x.png 2x"
+          alt="Crowdin | Agile localization for tech companies"
+          height="30"
+          loading="lazy"
+        />
+      </a>
+    </div>
+    <div class="erbium-doc-footer-right">
+      <span class="erbium-footer-built-at">
+        {isEn ? 'Built on ' : '构建于 '}
+        <time datetime={buildTimeIso} data-local-time={buildTimeIso} data-locale={localeTag}>
+          {buildTimeText}
+        </time>
+      </span>
+      <span>
+        {
+          isEn ? (
+            <>
+              Powered by <a href="https://astro.build" target="_blank" rel="noreferrer">Astro</a> &amp;{' '}
+              <a href="https://starlight.astro.build" target="_blank" rel="noreferrer">Starlight</a>
+            </>
+          ) : (
+            <>
+              使用 <a href="https://astro.build" target="_blank" rel="noreferrer">Astro</a> &amp;{' '}
+              <a href="https://starlight.astro.build" target="_blank" rel="noreferrer">Starlight</a> 驱动
+            </>
+          )
+        }
+      </span>
+    </div>
   </div>
 </footer>
 

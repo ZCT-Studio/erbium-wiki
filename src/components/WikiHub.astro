@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import { buildLocaleSidebar, type SidebarEntry } from '../lib/wikiNav';
-import { getCommitHash } from '../lib/buildInfo';
+import { getCommitHash, getBuildTimeIso, formatLocalizedDateTime } from '../lib/buildInfo';
 
 interface Props {
   lang: 'zh' | 'en';
@@ -10,7 +10,10 @@ interface Props {
 const { lang } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const isEn = lang === 'en';
+const localeTag = isEn ? 'en' : 'zh-CN';
 const commitHash = getCommitHash();
+const buildTimeIso = getBuildTimeIso();
+const buildTimeText = formatLocalizedDateTime(buildTimeIso, localeTag);
 
 const homeHref = isEn ? 'https://er.zct-studio.cn/en-us/' : 'https://er.zct-studio.cn/zh-cn/';
 const studioHref = isEn ? 'https://studio.er.zct-studio.cn/en-us/' : 'https://studio.er.zct-studio.cn/zh-cn/';
@@ -304,17 +307,51 @@ const t = isEn
 
     <footer class="hub-footer">
       <div class="hub-footer-inner">
-        <span>
-          <a href="https://github.com/ZCT-Studio/erbium-wiki" target="_blank" rel="noreferrer">Erbium-Wiki</a> ·{' '}
-          <a href="https://github.com/ZCT-Studio" target="_blank" rel="noreferrer">ZCT Studio</a> ·{' '}
-          <a href="https://github.com/ZCT-Studio/erbium-wiki/blob/main/LICENSE" target="_blank" rel="noreferrer">CC-BY-SA 4.0</a>
-        </span>
-        <span>
-          {t.poweredByPrefix}
-          <a href="https://astro.build" target="_blank" rel="noreferrer">Astro</a> &amp;{' '}
-          <a href="https://starlight.astro.build" target="_blank" rel="noreferrer">Starlight</a>
-          {t.poweredBySuffix}
-        </span>
+        <div class="hub-footer-left">
+          <span>
+            <a href="https://github.com/ZCT-Studio/erbium-wiki" target="_blank" rel="noreferrer">Erbium-Wiki</a> ·{' '}
+            <a href="https://github.com/ZCT-Studio" target="_blank" rel="noreferrer">ZCT Studio</a> ·{' '}
+            <a href="https://github.com/ZCT-Studio/erbium-wiki/blob/main/LICENSE" target="_blank" rel="noreferrer">CC-BY-SA 4.0</a>
+          </span>
+          <a
+            href="https://crowdin.com/?utm_term=click-badge-add-on"
+            target="_blank"
+            rel="noreferrer"
+            class="hub-crowdin-badge"
+            aria-label="Localized with Crowdin"
+          >
+            <img
+              class="crowdin-badge-dark"
+              src="https://badges.crowdin.net/badge/light/crowdin-on-dark.png"
+              srcset="https://badges.crowdin.net/badge/light/crowdin-on-dark.png 1x, https://badges.crowdin.net/badge/light/crowdin-on-dark@2x.png 2x"
+              alt="Crowdin | Agile localization for tech companies"
+              height="30"
+              loading="lazy"
+            />
+            <img
+              class="crowdin-badge-light"
+              src="https://badges.crowdin.net/badge/dark/crowdin-on-light.png"
+              srcset="https://badges.crowdin.net/badge/dark/crowdin-on-light.png 1x, https://badges.crowdin.net/badge/dark/crowdin-on-light@2x.png 2x"
+              alt="Crowdin | Agile localization for tech companies"
+              height="30"
+              loading="lazy"
+            />
+          </a>
+        </div>
+        <div class="hub-footer-right">
+          <span class="hub-built-at">
+            {isEn ? 'Built on ' : '构建于 '}
+            <time datetime={buildTimeIso} data-local-time={buildTimeIso} data-locale={localeTag}>
+              {buildTimeText}
+            </time>
+          </span>
+          <span>
+            {t.poweredByPrefix}
+            <a href="https://astro.build" target="_blank" rel="noreferrer">Astro</a> &amp;{' '}
+            <a href="https://starlight.astro.build" target="_blank" rel="noreferrer">Starlight</a>
+            {t.poweredBySuffix}
+          </span>
+        </div>
       </div>
     </footer>
 
@@ -377,6 +414,21 @@ const t = isEn
       });
       media.addEventListener('change', () => {
         if (getStoredMode() === 'auto') applyTheme('auto');
+      });
+
+      document.querySelectorAll<HTMLTimeElement>('time[data-local-time]').forEach((el) => {
+        const iso = el.dataset.localTime;
+        const locale = el.dataset.locale || 'zh-CN';
+        if (!iso) return;
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return;
+        el.textContent = new Intl.DateTimeFormat(locale, {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(d);
       });
 
       // Live Local Search on Wiki Start Page
@@ -791,11 +843,21 @@ const t = isEn
       .hub-footer { border-top: 1px solid var(--border); background-color: var(--bg-sidebar); padding: 16px 20px; font-size: 0.8rem; color: var(--muted); }
       .hub-footer-inner {
         max-width: 1040px; margin: 0 auto;
-        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px;
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
       }
+      .hub-footer-left { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+      .hub-footer-right { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; }
+      .hub-built-at { font-size: 0.76rem; color: var(--dim); }
+      .hub-crowdin-badge { display: inline-flex; align-items: center; opacity: 0.92; transition: opacity 150ms ease, transform 150ms ease; }
+      .hub-crowdin-badge:hover { opacity: 1; transform: translateY(-1px); }
+      .hub-crowdin-badge img { height: 30px; width: auto; display: block; }
+      .hub-crowdin-badge .crowdin-badge-light { display: none; }
+      [data-theme='light'] .hub-crowdin-badge .crowdin-badge-dark { display: none; }
+      [data-theme='light'] .hub-crowdin-badge .crowdin-badge-light { display: block; }
       .hub-footer a:hover { color: var(--accent); text-decoration: underline; }
 
       @media (max-width: 720px) {
+        .hub-footer-right { align-items: flex-start; text-align: left; }
         .brand-text, .brand-wiki, .commit-hash, .theme-label, .hub-search-input-wrap kbd { display: none; }
         .icon-link, .theme-toggle { width: 32px; height: 32px; }
         .segmented { height: 32px; }
