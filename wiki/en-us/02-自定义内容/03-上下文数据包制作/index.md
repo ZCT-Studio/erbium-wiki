@@ -64,11 +64,11 @@ The root object maps keybinding names (supporting `*` wildcards) to a scope stri
 
 ### Policy Object Fields
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `context` | string or array | Active scope(s) for this keybinding (required in object form) |
-| `ignoreConflict` | boolean | When `true`, suppresses conflict alerts for this key (useful for modifier keys) |
-| `combineWith` | string array | Binding patterns (supports `*`) intended to be combined with this key without flagging conflicts |
+| Field            | Type            | Description                                                                                      |
+| ---------------- | --------------- | ------------------------------------------------------------------------------------------------ |
+| `context`        | string or array | Active scope(s) for this keybinding (required in object form)                                    |
+| `ignoreConflict` | boolean         | When `true`, suppresses conflict alerts for this key (useful for modifier keys)                  |
+| `combineWith`    | string array    | Binding patterns (supports `*`) intended to be combined with this key without flagging conflicts |
 
 ### Wildcards & Matching Priority
 

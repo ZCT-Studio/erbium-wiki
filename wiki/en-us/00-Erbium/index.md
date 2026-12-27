@@ -21,12 +21,12 @@ It is a modern keybinding manager and developer API for Minecraft Java Edition:
 
 ### Supported Versions
 
-| Platform | Minecraft versions | Install folder |
-| --- | --- | --- |
-| Fabric / Quilt | 1.20–1.20.1 · 1.21–1.21.1 · 1.21.9–1.21.11 · 26.1–26.4.1 | `mods/` |
-| Forge | 1.20–1.20.1 · 1.21–1.21.1 · 1.21.9–1.21.11 · 26.1–26.4.1 | `mods/` |
-| NeoForge | 1.21–1.21.1 · 1.21.9–1.21.11 · 26.1–26.4.1 | `mods/` |
-| Bukkit / Spigot / Paper / Purpur / Folia | 1.20–1.20.1 · 1.21–1.21.1 · 1.21.9–1.21.11 · 26.1–26.4.1 | `plugins/` |
+| Platform                                 | Minecraft versions                                       | Install folder |
+| ---------------------------------------- | -------------------------------------------------------- | -------------- |
+| Fabric / Quilt                           | 1.20–1.20.1 · 1.21–1.21.1 · 1.21.9–1.21.11 · 26.1–26.4.1 | `mods/`        |
+| Forge                                    | 1.20–1.20.1 · 1.21–1.21.1 · 1.21.9–1.21.11 · 26.1–26.4.1 | `mods/`        |
+| NeoForge                                 | 1.21–1.21.1 · 1.21.9–1.21.11 · 26.1–26.4.1               | `mods/`        |
+| Bukkit / Spigot / Paper / Purpur / Folia | 1.20–1.20.1 · 1.21–1.21.1 · 1.21.9–1.21.11 · 26.1–26.4.1 | `plugins/`     |
 
 ## Where Should I Start?
 

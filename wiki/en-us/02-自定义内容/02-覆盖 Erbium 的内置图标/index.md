@@ -20,17 +20,17 @@ All of Erbium's built-in icons use the **`.json` extension** (the parser accepts
 
 All built-in icons live under `assets/erbium/erbium/icons/` (browse the full list in the [Erbium repository](https://github.com/ZCT-Studio/erbium/tree/main/platforms/minecraft/src/main/resources/assets/erbium/erbium/icons)):
 
-| Group | Example paths (relative to `erbium/icons/`) | Usage |
-| --- | --- | --- |
-| Root UI icons | `erbium.json`, `keyboard.json`, `about.json`, `close.json`, `confirm.json`, `plus.json`, `enter.json`, `action_arrow.json` | Main UI, dialogs, and common actions |
-| Platforms & external libs | `minecraft.json`, `fabric.json`, `forge.json`, `neoforge.json`, `emi.json`, `malilib.json`, `libipn.json` | Source and external keybinding badges |
-| `profile/` | `profile/user.json`, `profile/default.json`, `profile/add.json`, `profile/import.json`, `profile/keyboard.json`, `profile/shortcut.json` | Profile cards and toolbar actions |
-| `filter/` | `filter/all.json`, `filter/conflicts.json`, `filter/unbound.json` | List filter buttons |
-| `sort/` | `sort/minecraft_first.json`, `sort/mod_first.json`, `sort/text_asc.json`, `sort/text_desc.json` | Sort mode icons |
-| `settings/` | `settings/general.json`, `settings/bindings.json`, `settings/conflicts.json`, `settings/profiles.json`, `settings/personalization.json`, `settings/themes.json`, `settings/achievements.json` | Settings sidebar sections |
-| `theme/` | `theme/er2o3.json`, `theme/erbium_encounter.json`, `theme/optical_fiber.json` | Theme selector icons |
-| `achievement/` | `achievement/sparkle.json`, `achievement/hourglass.json`, `achievement/mouse.json`, etc. | Achievement card icons |
-| `key/` | `key/windows.json`, `key/command.json`, `key/menu.json` | Special key cap icons |
+| Group                     | Example paths (relative to `erbium/icons/`)                                                                                                                                                   | Usage                                 |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| Root UI icons             | `erbium.json`, `keyboard.json`, `about.json`, `close.json`, `confirm.json`, `plus.json`, `enter.json`, `action_arrow.json`                                                                    | Main UI, dialogs, and common actions  |
+| Platforms & external libs | `minecraft.json`, `fabric.json`, `forge.json`, `neoforge.json`, `emi.json`, `malilib.json`, `libipn.json`                                                                                     | Source and external keybinding badges |
+| `profile/`                | `profile/user.json`, `profile/default.json`, `profile/add.json`, `profile/import.json`, `profile/keyboard.json`, `profile/shortcut.json`                                                      | Profile cards and toolbar actions     |
+| `filter/`                 | `filter/all.json`, `filter/conflicts.json`, `filter/unbound.json`                                                                                                                             | List filter buttons                   |
+| `sort/`                   | `sort/minecraft_first.json`, `sort/mod_first.json`, `sort/text_asc.json`, `sort/text_desc.json`                                                                                               | Sort mode icons                       |
+| `settings/`               | `settings/general.json`, `settings/bindings.json`, `settings/conflicts.json`, `settings/profiles.json`, `settings/personalization.json`, `settings/themes.json`, `settings/achievements.json` | Settings sidebar sections             |
+| `theme/`                  | `theme/er2o3.json`, `theme/erbium_encounter.json`, `theme/optical_fiber.json`                                                                                                                 | Theme selector icons                  |
+| `achievement/`            | `achievement/sparkle.json`, `achievement/hourglass.json`, `achievement/mouse.json`, etc.                                                                                                      | Achievement card icons                |
+| `key/`                    | `key/windows.json`, `key/command.json`, `key/menu.json`                                                                                                                                       | Special key cap icons                 |
 
 > **Dynamic Player Head**: `erbium:player_head` dynamically renders the current player's head by default, and can also be overridden by providing `assets/erbium/erbium/icons/player_head.json` (or `.png`).
 
