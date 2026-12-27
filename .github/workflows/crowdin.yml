@@ -43,6 +43,7 @@ jobs:
         with:
           upload_sources: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.upload_sources) }}
           upload_translations: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_translations }}
+          import_eq_suggestions: true
           download_translations: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.download_translations) }}
           skip_untranslated_files: true
           localization_branch_name: l10n_main
