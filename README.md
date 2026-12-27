@@ -13,12 +13,26 @@ Erbium 官方双语文档站（[wiki.er.zct-studio.cn](https://wiki.er.zct-studi
 
 ## 添加与排序 Wiki 文档
 
-侧边栏由 `wiki/zh-cn/`（中文）和 `wiki/en-us/`（英文）下的**文件夹与 Markdown 文件自动生成**，无需修改任何配置文件：
+侧边栏由 `wiki/zh-cn/`（中文源文档）和 `wiki/en-us/`（英文译文）下的**目录结构自动生成**，无需修改任何配置文件：
 
-- **分类名称 = 文件夹名称**，同级文件与子文件夹统一按 `00-`、`01-`、`02-` 数字前缀混排（显示与生成 URL 时自动隐藏数字前缀）。
-- **分类自带文档（`index.md`）**：在任意分类文件夹下放入 `index.md`，点击分类名称即可跳转并展开；不放 `index.md` 时点击只展开/收起子项。
-- **永久 URL**：URL 路径自动去掉排序数字前缀（例如 `/zh-cn/自定义内容/图标包制作/`），调整排序号不会破坏链接；若去前缀后重名，优先无数字前缀，其次数字较大者。
+- **统一使用「目录 + `index.md`」结构**：为兼容 Crowdin CLI 上传（避免非 ASCII `.md` 文件名被请求头拒绝）并方便按文档归档素材，每篇文档建议放在独立的排序目录下并命名为 `index.md`（例如 `wiki/zh-cn/02-自定义内容/01-图标包制作/index.md`）。
+- **排序与标题**：同级目录统一按 `00-`、`01-`、`02-` 数字前缀排序；侧边栏标题优先读取 `index.md` 的 frontmatter `title`（无 `index.md` 的纯分组目录回退使用去掉前缀的文件夹名）。
+- **双轨 URL 与自动语言路由**：
+  - 主路由使用数字编号（如 `/zh-cn/02/01/`、`/en-us/02/01/`），无序号条目按 Git 首次创建历史分配永久 `~1`、`~2` 编号。
+  - 同时保留语义别名（如 `/zh-cn/自定义内容/图标包制作/`、`/en-us/custom-content/icon-packs/`）与无语言自动跳转路径（如 `/02/01/`）。
 - **支持 GitHub Alerts**：原生支持 `> [!NOTE]`、`> [!TIP]`、`> [!IMPORTANT]`、`> [!WARNING]`、`> [!CAUTION]`。
+
+## 参与翻译（Crowdin）
+
+中文源文档位于 `wiki/zh-cn/`，多语言翻译由 [Crowdin](https://crowdin.com/project/erbium-wiki) 托管，并通过 GitHub Actions 每 6 小时自动同步译文 PR；尚未翻译的文档会在其他语言下自动回退显示中文并附带翻译入口。
+
+<a href="https://crowdin.com/?utm_term=click-badge-add-on">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://badges.crowdin.net/badge/light/crowdin-on-dark.png 1x, https://badges.crowdin.net/badge/light/crowdin-on-dark@2x.png 2x" />
+    <source media="(prefers-color-scheme: light)" srcset="https://badges.crowdin.net/badge/dark/crowdin-on-light.png 1x, https://badges.crowdin.net/badge/dark/crowdin-on-light@2x.png 2x" />
+    <img style="height:36px" src="https://badges.crowdin.net/badge/dark/crowdin-on-light.png" alt="Crowdin | Agile localization for tech companies" />
+  </picture>
+</a>
 
 ## Wiki 图片
 
