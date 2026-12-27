@@ -8,20 +8,50 @@ import { getFileUpdatedInfo, formatLocalizedDateTime } from '../lib/buildInfo';
 
 const isEn = Astro.locals.starlightRoute.locale === 'en-us';
 const localeTag = isEn ? 'en' : 'zh-CN';
-const { id, entry } = Astro.locals.starlightRoute;
+const { id, entry, isFallback } = Astro.locals.starlightRoute;
 const is404 = id === '404' || entry?.id === '404';
 const isCI = process.env.GITHUB_ACTIONS === 'true';
 const hasDocFile = !is404 && Boolean(entry?.filePath && fs.existsSync(path.resolve(entry.filePath)));
 const contributors = hasDocFile && isCI ? await getFileContributors(entry?.filePath) : [];
 const updatedInfo = hasDocFile ? getFileUpdatedInfo(entry?.filePath) : null;
 const updatedText = updatedInfo ? formatLocalizedDateTime(updatedInfo.iso, localeTag) : '';
+const crowdinTranslateHref = isEn
+  ? 'https://crowdin.com/project/erbium-wiki/en-US'
+  : 'https://crowdin.com/project/erbium-wiki';
 ---
 
 <footer class:list={['sl-flex', 'erbium-wiki-footer-wrap', { 'is-no-doc': !hasDocFile }]}>
   {
     hasDocFile && updatedInfo && (
       <div class="meta sl-flex">
-        <EditLink />
+        <div class="erbium-footer-actions">
+          <EditLink />
+          {isFallback && (
+            <a
+              href={crowdinTranslateHref}
+              target="_blank"
+              rel="noreferrer"
+              class="erbium-crowdin-cta"
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M2 12h20"></path>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              <span>{isEn ? 'Translate on Crowdin' : '在 Crowdin 提交翻译'}</span>
+            </a>
+          )}
+        </div>
         <span class="erbium-updated-at">
           {isEn ? 'Updated on ' : '更新于 '}
           <time datetime={updatedInfo.iso} data-local-time={updatedInfo.iso} data-locale={localeTag}>
