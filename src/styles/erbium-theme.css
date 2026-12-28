@@ -8,7 +8,10 @@
    - Light: Er2O3Theme.java         (#f8edf3 / #492b3c / #c83d7b / #e2b5cf)
    ========================================================================= */
 
+@import '@fontsource/maple-mono/400.css';
+
 :root {
+  --erbium-code-font: 'Maple Mono', 'Noto Sans SC', var(--sl-font-mono);
   --sl-font: 'Plus Jakarta Sans', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
   --sl-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
@@ -643,7 +646,7 @@ h1#_top {
 
 .sl-markdown-content .erbium-inline-copy[data-original-code]::before {
   content: attr(data-original-code);
-  font: 500 0.9rem/1.5 var(--sl-font);
+  font: 400 0.9rem/1.5 var(--erbium-code-font);
   white-space: pre-wrap;
 }
 
@@ -732,6 +735,7 @@ h1#_top {
 
 /* Modern Rounded Expressive Code Blocks + Language Pill */
 .expressive-code {
+  --ec-codeFontFml: var(--erbium-code-font);
   --ec-brdRad: 12px;
   --ec-brdWd: 1px;
   --ec-brdCol: var(--sl-color-hairline);
