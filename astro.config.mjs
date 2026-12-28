@@ -3,11 +3,13 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import wikiImages from './src/lib/wikiImages.mjs';
 import remarkGithubAlerts from './src/lib/remarkGithubAlerts.mjs';
+import rehypeWikiImages from './src/lib/rehypeWikiImages.mjs';
 
 export default defineConfig({
   site: 'https://wiki.er.zct-studio.cn',
   markdown: {
     remarkPlugins: [remarkGithubAlerts],
+    rehypePlugins: [rehypeWikiImages],
   },
   integrations: [
     wikiImages,

@@ -20,7 +20,7 @@ Erbium 官方双语文档站（[wiki.er.zct-studio.cn](https://wiki.er.zct-studi
 - **双轨 URL 与自动语言路由**：
   - 主路由使用数字编号（如 `/zh-cn/02/01/`、`/en-us/02/01/`），无序号条目按 Git 首次创建历史分配永久 `~1`、`~2` 编号。
   - 同时保留语义别名（如 `/zh-cn/自定义内容/图标包制作/`、`/en-us/custom-content/icon-packs/`）与无语言自动跳转路径（如 `/02/01/`）。
-- **支持 GitHub Alerts**：原生支持 `> [!NOTE]`、`> [!TIP]`、`> [!IMPORTANT]`、`> [!WARNING]`、`> [!CAUTION]`。
+- **扩展 Markdown 语法**：支持 GitHub Alerts（`> [!NOTE]` / `[!WARNING]` 等）、正文图片自动懒加载以及 `[click-to-load]` 点击加载指令，详见 [Markdown.md](Markdown.md)。
 
 ## 参与翻译（Crowdin）
 
@@ -36,7 +36,7 @@ Erbium 官方双语文档站（[wiki.er.zct-studio.cn](https://wiki.er.zct-studi
 
 ## Wiki 图片
 
-Wiki 图片统一放在 `public/wiki/` 下。带界面文字的截图按语言存放，双语共用的图片放在 `common/`。可以直接放入 PNG / JPG / JPEG 原图，Markdown 中统一引用同名的 `.webp`，构建时自动无损转换为 WebP。
+Wiki 图片统一放在 `public/wiki/` 下。带界面文字的截图按语言存放，双语共用的图片放在 `common/`。可以直接放入 PNG / JPG / JPEG 原图，Markdown 中统一引用同名的 `.webp`，构建时自动无损转换为 WebP。正文图片默认懒加载，并支持 `[click-to-load]` 点击加载写法（详见 [Markdown.md](Markdown.md)）。
 
 ## 本地开发
 

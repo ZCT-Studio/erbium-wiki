@@ -687,6 +687,86 @@ h1#_top {
   font-size: 0.925rem;
 }
 
+/* Click-to-load Markdown Images (`![](a.png "[click-to-load]")`) */
+.erbium-ctl-wrap {
+  display: inline-block;
+  max-width: 100%;
+  margin-block: 0.35rem;
+}
+
+.erbium-ctl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 1.05rem;
+  border-radius: 10px;
+  border: 1px dashed var(--erbium-border-strong);
+  background-color: var(--erbium-surface);
+  color: var(--sl-color-white);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.erbium-ctl-btn:hover:not(:disabled) {
+  background-color: var(--erbium-surface-hover);
+  border-color: var(--sl-color-accent);
+  border-style: solid;
+  transform: translateY(-1px);
+}
+
+.erbium-ctl-btn.is-loading {
+  opacity: 0.75;
+  cursor: wait;
+}
+
+.erbium-ctl-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background-color: rgba(255, 173, 201, 0.12);
+  color: var(--sl-color-accent);
+  flex-shrink: 0;
+}
+
+.erbium-ctl-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.erbium-ctl-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--sl-color-white);
+  line-height: 1.35;
+}
+
+.erbium-ctl-sub {
+  font-size: 0.76rem;
+  color: var(--sl-color-gray-3);
+  line-height: 1.3;
+}
+
+.erbium-ctl-loaded {
+  animation: erbium-ctl-fade 220ms ease both;
+}
+
+@keyframes erbium-ctl-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* =========================================================================
    GitHub-Style Alerts (> [!NOTE] / [!TIP] / [!IMPORTANT] / [!WARNING] / [!CAUTION])
    ========================================================================= */

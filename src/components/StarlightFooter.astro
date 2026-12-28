@@ -210,4 +210,42 @@ const crowdinTranslateHref = isEn
       minute: '2-digit',
     }).format(d);
   });
+
+  // Click-to-load images (`![](a.png "[click-to-load]")` / `[click-to-load]~Caption`)
+  document.querySelectorAll<HTMLElement>('.erbium-ctl-wrap[data-ctl-src]').forEach((wrap) => {
+    const btn = wrap.querySelector<HTMLButtonElement>('.erbium-ctl-btn');
+    if (!btn || btn.dataset.ctlBound === 'true') return;
+    btn.dataset.ctlBound = 'true';
+
+    btn.addEventListener('click', () => {
+      const src = wrap.dataset.ctlSrc;
+      if (!src || btn.disabled) return;
+      const alt = wrap.dataset.ctlAlt ?? '';
+      const title = wrap.dataset.ctlTitle ?? '';
+      const loadingText = wrap.dataset.ctlLoading || 'Loading…';
+      const retryText = wrap.dataset.ctlRetry || 'Failed to load · Click to retry';
+      const subEl = btn.querySelector<HTMLElement>('.erbium-ctl-sub') ?? btn.querySelector<HTMLElement>('.erbium-ctl-label');
+      const prevText = subEl?.textContent ?? '';
+
+      btn.disabled = true;
+      btn.classList.add('is-loading');
+      if (subEl) subEl.textContent = loadingText;
+
+      const img = document.createElement('img');
+      img.alt = alt;
+      if (title) img.title = title;
+      img.decoding = 'async';
+      img.className = 'erbium-ctl-loaded';
+
+      img.addEventListener('load', () => {
+        wrap.replaceWith(img);
+      });
+      img.addEventListener('error', () => {
+        btn.disabled = false;
+        btn.classList.remove('is-loading');
+        if (subEl) subEl.textContent = retryText || prevText;
+      });
+      img.src = src;
+    });
+  });
 </script>
