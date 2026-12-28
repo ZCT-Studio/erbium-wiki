@@ -6,6 +6,9 @@ on:
     paths:
       - 'wiki/zh-cn/**'
       - 'crowdin.yml'
+      - '.github/scripts/prepare_crowdin.py'
+      - '.github/scripts/sync_crowdin_titles.py'
+      - '.github/workflows/crowdin.yml'
   schedule:
     - cron: '0 */6 * * *'
   workflow_dispatch:
@@ -38,6 +41,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Prepare ASCII upload filenames
+        run: |
+          python3 -m pip install PyYAML==6.0.3
+          # The action can switch to an older localization branch before git add.
+          printf '%s\n' '/.crowdin-ci/' '/crowdin.generated.yml' >> .git/info/exclude
+          python3 .github/scripts/prepare_crowdin.py
+
       - name: Sync with Crowdin
         uses: crowdin/github-action@v2
         with:
@@ -51,8 +61,15 @@ jobs:
           pull_request_title: 'chore(i18n): sync Crowdin translations'
           pull_request_body: 'Translations synced automatically from [Crowdin](https://crowdin.com/project/erbium-wiki).'
           pull_request_base_branch_name: main
-          config: crowdin.yml
+          config: crowdin.generated.yml
           project_id: ${{ secrets.CROWDIN_PROJECT_ID || vars.CROWDIN_PROJECT_ID }}
           token: ${{ secrets.CROWDIN_TOKEN }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Sync Chinese file titles
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.upload_sources)
+        env:
+          CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID || vars.CROWDIN_PROJECT_ID }}
+          CROWDIN_TOKEN: ${{ secrets.CROWDIN_TOKEN }}
+        run: python3 .github/scripts/sync_crowdin_titles.py
