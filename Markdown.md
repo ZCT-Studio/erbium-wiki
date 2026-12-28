@@ -48,7 +48,7 @@ Wiki 支持五种 GitHub 提示引用块和三种自定义类型。标题随页�
 ### 2.1 默认懒加载与 WebP 转换
 
 - 正文中的所有普通 Markdown 图片会自动注入 `loading="lazy" decoding="async"`，滚动至可视区附近再加载。
-- 图片文件统一放在 `public/wiki/` 下（带文字截图按语言目录存放，双语共用图片放 `public/wiki/common/`）；可直接放入 PNG / JPG / JPEG 原图，Markdown 中统一引用同名的 `.webp`，构建时会自动无损转换为 WebP。
+- 图片放在 `public/wiki/` 下，带文字的截图按语言存放，共用图片放在 `public/wiki/common/`。使用以 `/wiki/` 开头的路径，可直接写原图的 PNG、JPG、JPEG 文件名，也可以写同名的 `.webp`。普通图片和点击加载图片都会自动使用 WebP。
 
 ### 2.2 点击加载指令（`[click-to-load]`）
 

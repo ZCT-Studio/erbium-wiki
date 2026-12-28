@@ -36,7 +36,7 @@ Erbium 官方双语文档站（[wiki.er.zct-studio.cn](https://wiki.er.zct-studi
 
 ## Wiki 图片
 
-Wiki 图片统一放在 `public/wiki/` 下。带界面文字的截图按语言存放，双语共用的图片放在 `common/`。可以直接放入 PNG / JPG / JPEG 原图，Markdown 中统一引用同名的 `.webp`，构建时自动无损转换为 WebP。正文图片默认懒加载，并支持 `[click-to-load]` 点击加载写法（详见 [Markdown.md](Markdown.md)）。
+Wiki 图片统一放在 `public/wiki/` 下。带界面文字的截图按语言存放，双语共用的图片放在 `common/`。Markdown 可以直接引用原图，例如 `![键盘](/wiki/common/keyboard.png)`。开发预览和构建时会自动使用同名的 WebP 图片。PNG 使用无损压缩，JPG 和 JPEG 使用质量为 100 的有损压缩。正文图片默认懒加载，也支持 [点击加载](Markdown.md)。
 
 ## 本地开发
 

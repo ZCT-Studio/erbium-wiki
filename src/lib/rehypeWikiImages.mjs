@@ -30,6 +30,10 @@ export default function rehypeWikiImages() {
     walk(tree, (node, parent, index) => {
       if (node.type !== 'element' || node.tagName !== 'img') return false;
       const props = (node.properties ??= {});
+      // Match the output of wikiImages for both lazy and click-to-load images.
+      if (typeof props.src === 'string' && props.src.startsWith('/wiki/')) {
+        props.src = props.src.replace(/^([^?#]+)\.(?:png|jpe?g)(?=[?#]|$)/i, '$1.webp');
+      }
 
       const rawTitle = typeof props.title === 'string' ? props.title.trim() : '';
       const directiveMatch = rawTitle ? rawTitle.match(DIRECTIVE_RE) : null;

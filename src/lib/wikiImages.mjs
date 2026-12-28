@@ -21,7 +21,8 @@ async function images(root) {
 }
 
 function convert(path) {
-  return sharp(path).rotate().webp({ lossless: true });
+  const options = /\.jpe?g$/i.test(path) ? { quality: 100, lossless: false } : { lossless: true };
+  return sharp(path).rotate().webp(options);
 }
 
 export default {
