@@ -167,7 +167,7 @@ const t = isEn
   <body>
     <header class="site-header">
       <div class="header-inner">
-        <div class="brand-wrap">
+        <div class="brand-wrap" translate="no">
           <a href={homeHref} class="brand">
             <img class="brand-icon" src={`${base}/proprietary/erbium-logo.png`} alt="Erbium" width="26" height="26" />
             <span class="brand-text">Erbium</span>
@@ -201,7 +201,7 @@ const t = isEn
             </svg>
           </a>
 
-          <div class="segmented" role="group" aria-label="Language">
+          <div class="segmented" translate="no" role="group" aria-label="Language">
             <a href={zhHref} class={!isEn ? 'active' : ''} data-set-lang="zh-cn">中</a>
             <a href={enHref} class={isEn ? 'active' : ''} data-set-lang="en-us">EN</a>
           </div>
@@ -662,8 +662,29 @@ const t = isEn
         transition: opacity 150ms ease;
       }
       .brand-wiki:hover { opacity: 0.8; }
-      .commit-hash { font-family: var(--font-mono); font-size: 0.75rem; color: var(--dim); }
-      .commit-hash:hover { color: var(--accent); text-decoration: underline; }
+      .commit-hash {
+        cursor: default;
+        font-family: var(--font-sans);
+        font-size: 0.75rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.015em;
+        line-height: 1.45;
+        padding: 0.1rem 0.4rem;
+        border-radius: 0.35rem;
+        border: 1px solid var(--border);
+        background: color-mix(in srgb, var(--accent) 5%, transparent);
+        color: var(--muted);
+        text-decoration: none;
+        white-space: nowrap;
+        transition: color 150ms ease, border-color 150ms ease;
+      }
+
+      .commit-hash:focus-visible {
+        color: var(--accent);
+        border-color: var(--accent);
+        text-decoration: none;
+      }
 
       .header-controls { display: inline-flex; align-items: center; gap: 8px; }
       .icon-link {

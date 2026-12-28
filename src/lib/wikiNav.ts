@@ -26,7 +26,7 @@ export type SidebarGroup = {
   entries: SidebarEntry[];
   collapsed: boolean;
   badge: undefined;
-  /** Present when the category folder contains a `.md` (or `index.md`) category document. */
+
   href?: string;
   isCurrent?: boolean;
   isFallback?: boolean;
@@ -118,7 +118,7 @@ function extractHeadingsFromFile(filePath: string | undefined): TocHeading[] {
     }
     if (inFence) continue;
 
-    const match = line.match(/^(#{2,3})\s+(.+?)\s*#*$/);
+    const match = line.match(/^(#{2,4})\s+(.+?)\s*#*$/);
     if (!match) continue;
 
     const depth = match[1].length;
@@ -133,7 +133,10 @@ function extractHeadingsFromFile(filePath: string | undefined): TocHeading[] {
     if (depth === 2 || top.length === 0) {
       top.push(node);
     } else {
-      top[top.length - 1].children.push(node);
+      const parent = top[top.length - 1];
+      const last = parent.children.at(-1);
+      if (depth === 4 && last?.depth === 3) last.children.push(node);
+      else parent.children.push(node);
     }
   }
 

@@ -1,0 +1,47 @@
+---
+import type { TocHeading } from '../lib/wikiNav';
+
+interface Props {
+  headings: TocHeading[];
+  href: string;
+}
+const { headings, href } = Astro.props;
+---
+
+{headings.map((heading) => {
+  const children = (heading.children ?? []).filter((item) => item.depth < 5);
+  return (
+    <li class="erbium-toc-item">
+      <div class="erbium-toc-node" data-depth={heading.depth} data-sub-open="false">
+        <div class="erbium-toc-row">
+          <a
+            href={`${href}#${heading.slug}`}
+            class:list={['erbium-toc-link', { 'is-sub': heading.depth > 2 }]}
+            data-toc-slug={href ? undefined : heading.slug}
+          >
+            {heading.text}
+          </a>
+          {children.length > 0 && (
+            <button type="button" class="erbium-toc-toggle" aria-expanded="false"
+              aria-label={heading.text} data-toc-toggle>
+              <svg class="erbium-caret" width="12" height="12" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          )}
+        </div>
+        {children.length > 0 && (
+          <div class="erbium-collapse" data-open="false" data-toc-subpanel>
+            <div class="erbium-collapse-inner">
+              <ul class="erbium-toc-sublist">
+                <Astro.self headings={children} href={href} />
+              </ul>
+            </div>
+          </div>
+        )}
+      </div>
+    </li>
+  );
+})}

@@ -1,4 +1,5 @@
 ---
+import TocItems from './ErbiumTocItems.astro';
 import type { SidebarEntry, TocHeading } from '../lib/wikiNav';
 
 interface Props {
@@ -16,9 +17,6 @@ function hasCurrent(entries: SidebarEntry[]): boolean {
   );
 }
 
-function getSubHeadings(heading: TocHeading): TocHeading[] {
-  return (heading.children ?? []).filter((sub) => sub.depth <= 3);
-}
 ---
 
 <ul class:list={['erbium-nav-list', { 'top-level': !nested, 'nested-list': nested }]}>
@@ -106,70 +104,7 @@ function getSubHeadings(heading: TocHeading): TocHeading[] {
                 >
                   <div class="erbium-collapse-inner">
                     <ul class="erbium-toc-list">
-                      {sections.map((heading) => {
-                        const subHeadings = getSubHeadings(heading);
-                        const hasSub = subHeadings.length > 0;
-
-                        return (
-                          <li class="erbium-toc-item">
-                            <div class="erbium-toc-node" data-sub-open="false">
-                              <div class="erbium-toc-row">
-                                <a
-                                  href={entry.isCurrent ? `#${heading.slug}` : `${entry.href}#${heading.slug}`}
-                                  class="erbium-toc-link"
-                                  data-toc-slug={entry.isCurrent ? heading.slug : undefined}
-                                >
-                                  {heading.text}
-                                </a>
-                                {hasSub && (
-                                  <button
-                                    type="button"
-                                    class="erbium-toc-toggle"
-                                    aria-expanded="false"
-                                    aria-label={heading.text}
-                                    data-toc-toggle
-                                  >
-                                    <svg
-                                      class="erbium-caret"
-                                      width="12"
-                                      height="12"
-                                      viewBox="0 0 24 24"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      stroke-width="2.2"
-                                      stroke-linecap="round"
-                                      stroke-linejoin="round"
-                                      aria-hidden="true"
-                                    >
-                                      <polyline points="9 18 15 12 9 6" />
-                                    </svg>
-                                  </button>
-                                )}
-                              </div>
-
-                              {hasSub && (
-                                <div class="erbium-collapse" data-open="false" data-toc-subpanel>
-                                  <div class="erbium-collapse-inner">
-                                    <ul class="erbium-toc-sublist">
-                                      {subHeadings.map((sub) => (
-                                        <li class="erbium-toc-item">
-                                          <a
-                                            href={entry.isCurrent ? `#${sub.slug}` : `${entry.href}#${sub.slug}`}
-                                            class="erbium-toc-link is-sub"
-                                            data-toc-slug={entry.isCurrent ? sub.slug : undefined}
-                                          >
-                                            {sub.text}
-                                          </a>
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          </li>
-                        );
-                      })}
+                      <TocItems headings={sections} href={entry.isCurrent ? '' : entry.href} />
                     </ul>
                   </div>
                 </div>
@@ -304,61 +239,7 @@ function getSubHeadings(heading: TocHeading): TocHeading[] {
               <div class="erbium-collapse-inner">
                 {groupSections.length > 0 && (
                   <ul class:list={['erbium-toc-list', 'erbium-group-toc', { 'has-siblings': entry.entries.length > 0 }]}>
-                    {groupSections.map((heading) => {
-                      const subHeadings = getSubHeadings(heading);
-                      const hasSub = subHeadings.length > 0;
-                      return (
-                        <li class="erbium-toc-item">
-                          <div class="erbium-toc-node" data-sub-open="false">
-                            <div class="erbium-toc-row">
-                              <a href={`#${heading.slug}`} class="erbium-toc-link is-group-sec" data-toc-slug={heading.slug}>
-                                <span class="erbium-sec-hash" aria-hidden="true">#</span>
-                                <span>{heading.text}</span>
-                              </a>
-                              {hasSub && (
-                                <button
-                                  type="button"
-                                  class="erbium-toc-toggle"
-                                  aria-expanded="false"
-                                  aria-label={heading.text}
-                                  data-toc-toggle
-                                >
-                                  <svg
-                                    class="erbium-caret"
-                                    width="12"
-                                    height="12"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="2.2"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    aria-hidden="true"
-                                  >
-                                    <polyline points="9 18 15 12 9 6" />
-                                  </svg>
-                                </button>
-                              )}
-                            </div>
-                            {hasSub && (
-                              <div class="erbium-collapse" data-open="false" data-toc-subpanel>
-                                <div class="erbium-collapse-inner">
-                                  <ul class="erbium-toc-sublist">
-                                    {subHeadings.map((sub) => (
-                                      <li class="erbium-toc-item">
-                                        <a href={`#${sub.slug}`} class="erbium-toc-link is-sub" data-toc-slug={sub.slug}>
-                                          {sub.text}
-                                        </a>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        </li>
-                      );
-                    })}
+                    <TocItems headings={groupSections} href={''} />
                   </ul>
                 )}
                 {entry.entries.length > 0 && (

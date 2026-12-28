@@ -1,4 +1,19 @@
 const ALERT_META = {
+  description: {
+    zh: '介绍',
+    en: 'Description',
+    icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14"/></svg>',
+  },
+  notice: {
+    zh: '告示',
+    en: 'Notice',
+    icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h6l10-5v16L9 14H3zM9 8v6M5 14l2 7h4l-2-7M22 10v2"/></svg>',
+  },
+  important_notice: {
+    zh: '重要告示',
+    en: 'Important Notice',
+    icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h6l8-5v16l-8-5H2zM8 8v6M4 14l2 7h4l-2-7M21 5v8M21 17v.1"/></svg>',
+  },
   note: {
     zh: '注意',
     en: 'Note',
@@ -47,12 +62,12 @@ function transformNode(node, isEn) {
       continue;
     }
 
-    const match = firstInline.value.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:[ \t]*\r?\n|[ \t]+|$)/i);
+    const match = firstInline.value.match(/^\[!([A-Z_]+)\](?:[ \t]*\r?\n|[ \t]+|$)/i);
     if (!match) continue;
 
     const kind = match[1].toLowerCase();
+    if (!Object.hasOwn(ALERT_META, kind)) continue;
     const meta = ALERT_META[kind];
-    if (!meta) continue;
 
     const remainder = firstInline.value.slice(match[0].length);
     if (remainder.length > 0) {

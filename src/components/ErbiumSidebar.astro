@@ -5,11 +5,7 @@ import type { SidebarEntry, TocHeading } from '../lib/wikiNav';
 
 const { sidebar, toc, editUrl } = Astro.locals.starlightRoute;
 const currentTocItems = ((toc?.items ?? []) as TocHeading[])
-  .filter((item) => item.slug !== '_top' && item.depth <= 3)
-  .map((item) => ({
-    ...item,
-    children: (item.children ?? []).filter((sub) => sub.depth <= 3).map((sub) => ({ ...sub, children: [] })),
-  }));
+  .filter((item) => item.slug !== '_top' && item.depth <= 4);
 const isEn = Astro.locals.starlightRoute.locale === 'en-us';
 const hubHref = isEn ? '/en-us/' : '/zh-cn/';
 const githubEditHref = editUrl?.href ?? 'https://github.com/ZCT-Studio/erbium-wiki';
@@ -96,7 +92,7 @@ const githubEditHref = editUrl?.href ?? 'https://github.com/ZCT-Studio/erbium-wi
       });
     });
 
-    // 2b. Toggle button on ## headings to manually expand/collapse ### sub-sections (collapsed by default)
+    // Both heading levels support manual toggling.
     document.querySelectorAll<HTMLButtonElement>('[data-toc-toggle]').forEach((btn) => {
       if (btn.dataset.bound === 'true') return;
       btn.dataset.bound = 'true';
@@ -215,14 +211,49 @@ const githubEditHref = editUrl?.href ?? 'https://github.com/ZCT-Studio/erbium-wi
 
     if (headingEntries.length === 0) return;
 
+    let activeSection: HTMLElement | null = null;
+    let autoOpened: HTMLButtonElement | null = null;
     const setActive = (slug: string) => {
+      const link = tocLinks.find((item) => item.dataset.tocSlug === slug);
+      const section = link?.closest<HTMLElement>('.erbium-toc-node[data-depth="2"]') ?? null;
+      if (section !== activeSection) {
+        if (autoOpened?.getAttribute('aria-expanded') === 'true') autoOpened.click();
+        autoOpened = null;
+        activeSection = section;
+        const toggle = section?.querySelector<HTMLButtonElement>(':scope > .erbium-toc-row > [data-toc-toggle]');
+        if (toggle?.getAttribute('aria-expanded') === 'false') {
+          toggle.click();
+          autoOpened = toggle;
+          toggle.addEventListener('click', () => {
+            if (autoOpened === toggle) autoOpened = null;
+          }, { once: true });
+        }
+      }
       tocLinks.forEach((a) => {
         a.classList.toggle('is-active', a.dataset.tocSlug === slug);
       });
     };
 
+    const lastHeading = headingEntries[headingEntries.length - 1];
+    let atBottom = false;
+    const updateBottom = () => {
+      const page = document.scrollingElement;
+      if (!page) return;
+      const reachedBottom = page.scrollHeight > page.clientHeight &&
+        page.scrollHeight - page.clientHeight - page.scrollTop <= 2;
+      if (reachedBottom === atBottom) return;
+      atBottom = reachedBottom;
+      if (atBottom) {
+        setActive(lastHeading.slug);
+      } else {
+        const current = headingEntries.findLast(({ el }) => el.getBoundingClientRect().top <= 80);
+        setActive((current ?? headingEntries[0]).slug);
+      }
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
+        if (atBottom) return;
         const visible = entries
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
@@ -235,6 +266,9 @@ const githubEditHref = editUrl?.href ?? 'https://github.com/ZCT-Studio/erbium-wi
 
     headingEntries.forEach(({ el }) => observer.observe(el));
     setActive(headingEntries[0].slug);
+    window.addEventListener('scroll', updateBottom, { passive: true });
+    window.addEventListener('resize', updateBottom);
+    updateBottom();
 
     tocLinks.forEach((link) => {
       link.addEventListener('click', () => {

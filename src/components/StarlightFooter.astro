@@ -59,7 +59,6 @@ const crowdinTranslateHref = isEn
           <time datetime={updatedInfo.iso} data-local-time={updatedInfo.iso} data-locale={localeTag}>
             {updatedText}
           </time>
-          <span> | </span>
           <a
             href={`https://github.com/ZCT-Studio/erbium-wiki/commit/${updatedInfo.hash}`}
             target="_blank"
@@ -67,7 +66,7 @@ const crowdinTranslateHref = isEn
             class="erbium-updated-hash-link"
             title={`Commit #${updatedInfo.hash}`}
           >
-            <code class="erbium-updated-hash">#{updatedInfo.hash}</code>
+            #{updatedInfo.hash}
           </a>
         </span>
       </div>

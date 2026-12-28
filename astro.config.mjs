@@ -4,16 +4,19 @@ import starlight from '@astrojs/starlight';
 import wikiImages from './src/lib/wikiImages.mjs';
 import remarkGithubAlerts from './src/lib/remarkGithubAlerts.mjs';
 import rehypeWikiImages from './src/lib/rehypeWikiImages.mjs';
+import rehypeWikiLinks from './src/lib/rehypeWikiLinks.ts';
+import { remarkInlineText, rehypeInlineCopy } from './src/lib/inlineCopy.mjs';
 
 export default defineConfig({
   site: 'https://wiki.er.zct-studio.cn',
   markdown: {
-    remarkPlugins: [remarkGithubAlerts],
-    rehypePlugins: [rehypeWikiImages],
+    remarkPlugins: [remarkGithubAlerts, remarkInlineText],
+    rehypePlugins: [rehypeWikiLinks, rehypeWikiImages, rehypeInlineCopy],
   },
   integrations: [
     wikiImages,
     starlight({
+      tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 4 },
       title: 'Erbium Wiki',
       description: 'Erbium 官方文档 · Official Documentation for Erbium',
       pagefind: false,

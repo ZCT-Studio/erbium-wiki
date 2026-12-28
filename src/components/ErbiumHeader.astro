@@ -45,7 +45,7 @@ const labels = isEn
 ---
 
 <div class="erbium-wiki-header">
-  <div class="ewh-left">
+  <div class="ewh-left" translate="no">
     <a href={homeHref} class="ewh-brand">
       <img src={`${base}/proprietary/erbium-logo.png`} alt="Erbium" width="26" height="26" />
       <span class="ewh-title">Erbium</span>
@@ -102,7 +102,7 @@ const labels = isEn
       </svg>
     </a>
 
-    <div class="ewh-segmented" role="group" aria-label="Language">
+    <div class="ewh-segmented" translate="no" role="group" aria-label="Language">
       <a href={wikiZhHref} class={!isEn ? 'active' : ''} data-set-lang="zh-cn">中</a>
       <a href={wikiEnHref} class={isEn ? 'active' : ''} data-set-lang="en-us">EN</a>
     </div>
@@ -122,7 +122,46 @@ const labels = isEn
   </div>
 </div>
 
+<div id="erbium-copy-toast" role="status" aria-atomic="true"></div>
+
 <script>
+  const toast = document.getElementById('erbium-copy-toast');
+  if (toast) document.body.append(toast);
+  function showCopyToast(message: string) {
+    if (!toast) return;
+    toast.querySelector('.is-leaving')?.remove();
+    const previous = toast.firstElementChild;
+    if (previous) {
+      previous.classList.add('is-leaving');
+      window.setTimeout(() => previous.remove(), 300);
+    }
+    const item = document.createElement('div');
+    item.className = 'erbium-copy-message';
+    item.textContent = message;
+    toast.append(item);
+    window.setTimeout(() => item.remove(), 2500);
+  }
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (!(event.target instanceof HTMLElement) || !event.target.matches('.erbium-inline-copy')) return;
+    event.preventDefault();
+    if (!event.repeat) event.target.click();
+  });
+  document.addEventListener('click', async (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLElement>('.erbium-inline-copy');
+    if (!button) return;
+    const text = button.dataset.originalCode ?? button.textContent ?? '';
+    const english = document.documentElement.lang.startsWith('en');
+    let message = english ? 'Copied' : '已复制';
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      message = english ? 'Copy failed' : '复制失败';
+    }
+    showCopyToast(message);
+  });
+
   function writeSharedCookie(name: string, value: string) {
     const host = window.location.hostname;
     const isProd = host === 'er.zct-studio.cn' || host.endsWith('.er.zct-studio.cn');
