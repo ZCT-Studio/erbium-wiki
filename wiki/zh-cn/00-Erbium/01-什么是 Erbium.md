@@ -86,6 +86,9 @@ description: 了解 Erbium 键位管理模组、支持版本、下载方式、�
 1. 你的 Minecraft 版本，以及加载器或服务端类型（例如 Fabric、NeoForge、Paper）
 2. 你安装的 Erbium JAR 完整文件名
 3. 问题的具体表现及复现步骤（如果涉及服务器快捷键，请同时提供客户端和服务端环境）
+4. 提供截图或者日志（除非遇到明确不需要的问题）
+
+### 为什么反馈需要截图或者日志
 
 > [!MD]
 > 
@@ -117,6 +120,7 @@ description: 了解 Erbium 键位管理模组、支持版本、下载方式、�
 > **—— [Apache HTTP Server Documentation](https://httpd.apache.org/docs/2.4/getting-started.html#logs)**
 
 ### 想一起完善这份文档？
+
 这份文档站托管在 [ZCT-Studio/erbium-wiki](https://github.com/ZCT-Studio/erbium-wiki)
 
 你也可以点页面底部的 **「编辑此页」** 或侧边栏底部的 **「在 GitHub 编辑」** 就能直接提 Pull Request
