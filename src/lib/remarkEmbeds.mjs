@@ -393,6 +393,9 @@ function rewriteRelativeLinksInAst(nodes, sourceAbsPath, currentFilePath) {
   const isCrossFile = Boolean(currentFilePath) && path.resolve(sourceAbsPath) !== path.resolve(currentFilePath);
   const walk = (node) => {
     if (!node || typeof node !== 'object') return;
+    // Do not rewrite links inside already-transformed embed cards
+    const hClasses = node.data?.hProperties?.className;
+    if (Array.isArray(hClasses) && hClasses.includes('erbium-embed')) return;
     if (node.type === 'link' && typeof node.url === 'string') {
       const url = node.url.trim();
       if (url.startsWith('#') && isCrossFile) {
@@ -485,10 +488,10 @@ async function loadMarkdownSource(rawTarget, currentFilePath, visited, depth, se
 
   const finalNodes = stripAnchorHeadingNode(nodes);
   resolveLinkReferencesInAst(finalNodes, ast);
-  rewriteRelativeLinksInAst(finalNodes, absPath, currentFilePath);
   const nextVisited = new Set(visited);
   nextVisited.add(visitKey);
   await transformEmbedsInNode({ children: finalNodes }, absPath, nextVisited, depth + 1, createEmbedIds(seenIds.page), 0, body);
+  rewriteRelativeLinksInAst(finalNodes, absPath, currentFilePath);
 
   return {
     nodes: finalNodes,
