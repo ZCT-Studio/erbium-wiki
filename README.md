@@ -8,7 +8,7 @@ Erbium 官方双语文档站（[wiki.er.zct-studio.cn](https://wiki.er.zct-studi
 | --- | --- | --- | --- | --- |
 | **Erbium** | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/erbium-ukm) · [Releases](https://github.com/ZCT-Studio/erbium/releases) | [ZCT-Studio/erbium](https://github.com/ZCT-Studio/erbium) | MPL-2.0 | Minecraft 现代键位管理模组、服务端插件与公共 API |
 | **Erbium-Web** | [er.zct-studio.cn](https://er.zct-studio.cn) | [ZCT-Studio/erbium-web](https://github.com/ZCT-Studio/erbium-web) | Source-Available · All Rights Reserved | Erbium 官方网站首页 |
-| **Erbium-Wiki**（本仓库） | [wiki.er.zct-studio.cn](https://wiki.er.zct-studio.cn) | [ZCT-Studio/erbium-wiki](https://github.com/ZCT-Studio/erbium-wiki) | CC-BY-SA 4.0 | Erbium 官方双语文档站 |
+| **Erbium-Wiki**（本仓库） | [wiki.er.zct-studio.cn](https://wiki.er.zct-studio.cn) | [ZCT-Studio/erbium-wiki](https://github.com/ZCT-Studio/erbium-wiki) | 站点保留所有权利，文章 CC BY-SA 4.0 | Erbium 官方双语文档站 |
 | **Erbium-Studio** | [studio.er.zct-studio.cn](https://studio.er.zct-studio.cn) | [ZCT-Studio/erbium-studio](https://github.com/ZCT-Studio/erbium-studio) | GNU AGPL-3.0 | 纯本地在线图标包工坊与辅助工具 |
 
 ## 添加与排序 Wiki 文档
@@ -20,7 +20,8 @@ Erbium 官方双语文档站（[wiki.er.zct-studio.cn](https://wiki.er.zct-studi
 - **双轨 URL 与自动语言路由**：
   - 主路由使用数字编号（如 `/zh-cn/02/01/`、`/en-us/02/01/`），无序号条目按 Git 首次创建历史分配永久 `~1`、`~2` 编号。
   - 同时保留语义别名（如 `/zh-cn/自定义内容/图标包制作/`、`/en-us/custom-content/icon-packs/`）与无语言自动跳转路径（如 `/02/01/`）。
-- **扩展 Markdown 语法**：支持 GitHub Alerts（`> [!NOTE]` / `[!WARNING]` 等）、正文图片自动懒加载以及 `[click-to-load]` 点击加载指令，详见 [Markdown.md](Markdown.md)。
+- **特殊引用目录（`refs-` 前缀）**：`wiki/` 下以 `refs-` 开头的文件夹或文件不会被解析为独立文档页面（不生成路由、侧边栏、搜索索引与 OG 卡片），适合存放供 `[!MD]` / `[!WEB]` 引用的片段、HTML/CSS/JS 与图标素材；建议统一放入 `refs-xxx/` 文件夹内避免混乱。
+- **扩展 Markdown 语法**：支持 GitHub Alerts（`> [!NOTE]` / `[!WARNING]` 等）、`[!MD]` / `[!WEB]` 嵌入、正文图片自动懒加载以及 `[click]` 点击加载指令，详见 [Markdown.md](Markdown.md)。
 
 ## 参与翻译（Crowdin）
 
@@ -53,6 +54,7 @@ npm run build
 
 ## 许可说明
 
-- 本文档站内容采用 [CC-BY-SA 4.0](LICENSE)。
-- 源自 Erbium 主项目的配色变量遵循 [MPL-2.0](https://github.com/ZCT-Studio/erbium/blob/main/LICENSE)。
-- `public/proprietary/` 下的专有美术资源遵循 [public/LICENSE](public/LICENSE)。
+- 站点源码、布局和界面文案保留所有权利，详见[站点许可证](LICENSE)。
+- `wiki/zh-cn/` 和 `wiki/en-us/` 下的文章及其译文采用 [CC BY-SA 4.0](wiki/LICENSE)。文章中另有授权声明的素材遵循各自的许可。
+- 源自 Erbium 主项目的配色变量遵循 [MPL-2.0](https://github.com/ZCT-Studio/erbium/blob/main/LICENSE.md)。
+- `public/proprietary/` 下的专有美术资源遵循 [public/LICENSE.md](public/LICENSE.md)。

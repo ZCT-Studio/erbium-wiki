@@ -29,7 +29,7 @@ function findExcludedDuplicateEntries(wikiDir: string): string[] {
   const walk = (dir: string, relBase: string) => {
     if (!fs.existsSync(dir)) return;
     for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (item.name.startsWith('_')) continue;
+      if (item.name.startsWith('_') || /^refs-/i.test(item.name)) continue;
       const rel = relBase ? `${relBase}/${item.name}` : item.name;
       const full = path.join(dir, item.name);
       if (item.isDirectory()) {
@@ -64,7 +64,13 @@ export const collections = {
   docs: defineCollection({
     loader: glob({
       base: './wiki',
-      pattern: ['**/[^_]*.{md,mdx}', '**/.md', ...excludedDuplicates],
+      pattern: [
+        '**/[^_]*.{md,mdx}',
+        '**/.md',
+        '!**/refs-*/**',
+        '!**/refs-*.{md,mdx}',
+        ...excludedDuplicates,
+      ],
       generateId: ({ entry }) => entryToPrimaryDocId(entry),
     }),
     schema: docsSchema(),

@@ -87,9 +87,53 @@ const copiedLabel = isEn ? 'Copied' : '已复制';
     return ok;
   }
 
+  const prefetchedFragments = new Map<string, { html?: string; raw?: string }>();
+
+  async function prefetchRemoteMdFragments(root: ParentNode, depth = 0): Promise<void> {
+    if (depth >= 5) return;
+    const targets = Array.from(
+      root.querySelectorAll<HTMLElement>('.erbium-embed-md[data-embed-src][data-embed-state="click"]'),
+    );
+    await Promise.all(
+      targets.map(async (el) => {
+        const src = el.dataset.embedSrc;
+        if (!src || prefetchedFragments.has(src)) return;
+        try {
+          const res = await fetch(src);
+          if (!res.ok) return;
+          const payload = (await res.json()) as { html?: string; raw?: string };
+          prefetchedFragments.set(src, payload);
+          if (payload.html) {
+            const tpl = document.createElement('template');
+            tpl.innerHTML = payload.html;
+            await prefetchRemoteMdFragments(tpl.content, depth + 1);
+          }
+        } catch {
+          // Leave unloaded fragment empty if offline
+        }
+      }),
+    );
+  }
+
   let copyResetTimer = 0;
   copyBtn?.addEventListener('click', async () => {
-    const md = rawMdEl?.textContent ?? '';
+    const mdRoot = document.querySelector('.sl-markdown-content');
+    const rawMd = rawMdEl?.textContent ?? '';
+    const needsRenderedMd =
+      Boolean(mdRoot?.querySelector('.erbium-embed-md, .erbium-embed-svg, .erbium-cond')) ||
+      /^[ \t]*>[ \t]*\[!MD\](?:[ \t]*$|\s)/im.test(rawMd);
+    let md = '';
+    if (mdRoot && needsRenderedMd) {
+      await prefetchRemoteMdFragments(mdRoot);
+      const pageTitle = document.getElementById('_top')?.textContent?.trim() ?? '';
+      const bodyMd = nodeToMd(mdRoot, 0)
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+      md = pageTitle ? `# ${pageTitle}\n\n${bodyMd}\n` : `${bodyMd}\n`;
+    } else {
+      md = rawMd;
+    }
     if (!md) return;
     const ok = await writeTextToClipboard(md);
     if (!ok) return;
@@ -153,9 +197,25 @@ const copiedLabel = isEn ? 'Copied' : '已复制';
     return out;
   }
 
+  function normalizeMd(text: string): string {
+    return text
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
+  function quoteMdLines(text: string): string {
+    const cleaned = normalizeMd(text);
+    if (!cleaned) return '';
+    return cleaned
+      .split('\n')
+      .map((line) => (line.trim() ? `> ${line}` : '>'))
+      .join('\n');
+  }
+
   function nodeToMd(node: Node, listDepth: number): string {
     if (node.nodeType === Node.TEXT_NODE) {
-      return (node.textContent ?? '').replace(/\u00a0/g, ' ');
+      return (node.textContent ?? '').replace(/\u00a0/g, ' ').replace(/\r\n?/g, '\n');
     }
     if (node.nodeType !== Node.ELEMENT_NODE) return '';
 
@@ -166,11 +226,78 @@ const copiedLabel = isEn ? 'Copied' : '已复制';
       el.classList.contains('sl-anchor-link') ||
       el.classList.contains('sr-only') ||
       el.classList.contains('copy') ||
+      el.classList.contains('erbium-embed-header') ||
+      el.classList.contains('erbium-embed-gate') ||
       tag === 'button' ||
       tag === 'script' ||
-      tag === 'style'
+      tag === 'style' ||
+      tag === 'template'
     ) {
       return '';
+    }
+
+    if (el.classList.contains('erbium-inline-copy')) {
+      const text = el.getAttribute('data-original-code') ?? el.textContent ?? '';
+      const ticks = el.hasAttribute('data-original-code') || text.includes('`') ? '``' : '`';
+      return `${ticks}${text}${ticks}`;
+    }
+
+    if (el.classList.contains('erbium-ctl-wrap')) {
+      const src = el.getAttribute('data-ctl-src') ?? '';
+      const alt = el.getAttribute('data-ctl-alt') ?? '';
+      const caption = (el.getAttribute('data-ctl-title') ?? '').trim();
+      const title = caption ? `[click]~${caption}` : '[click]';
+      return src ? `![${alt}](${src} "${title}")` : alt;
+    }
+
+    if (el.classList.contains('erbium-cond') && getComputedStyle(el).display === 'none') {
+      return '';
+    }
+
+    if (el.classList.contains('erbium-embed-svg')) {
+      const rawTpl = el.querySelector<HTMLTemplateElement>(':scope > template.erbium-embed-raw');
+      const raw = (rawTpl?.content.textContent ?? el.querySelector('svg')?.outerHTML ?? '').trim();
+      return raw ? `\n\n${raw}\n\n` : '';
+    }
+
+    if (el.classList.contains('erbium-embed-md')) {
+      const title = (el.getAttribute('data-embed-title') ?? '').trim();
+      const href = (el.getAttribute('data-embed-href') ?? '').trim();
+      let inner = '';
+      const bodyEl = el.querySelector(':scope > .erbium-embed-body');
+      const bodyTpl = el.querySelector<HTMLTemplateElement>(':scope > template.erbium-embed-body-tpl');
+      const rawTpl = el.querySelector<HTMLTemplateElement>(':scope > template.erbium-embed-raw');
+      const remoteSrc = el.getAttribute('data-embed-src') ?? '';
+      const prefetched = remoteSrc ? prefetchedFragments.get(remoteSrc) : undefined;
+      if (bodyEl) {
+        inner = Array.from(bodyEl.childNodes)
+          .map((c) => nodeToMd(c, listDepth))
+          .join('')
+          .replace(/[ \t]+\n/g, '\n')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
+      } else if (bodyTpl) {
+        inner = Array.from(bodyTpl.content.childNodes)
+          .map((c) => nodeToMd(c, listDepth))
+          .join('')
+          .replace(/[ \t]+\n/g, '\n')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
+      } else if (prefetched?.html) {
+        const tmp = document.createElement('template');
+        tmp.innerHTML = prefetched.html;
+        inner = Array.from(tmp.content.childNodes)
+          .map((c) => nodeToMd(c, listDepth))
+          .join('')
+          .replace(/[ \t]+\n/g, '\n')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
+      } else if (prefetched?.raw) {
+        inner = prefetched.raw.trim();
+      } else if (rawTpl) {
+        inner = (rawTpl.content.textContent ?? '').trim();
+      }
+      return formatMdEmbedCopy(title, href, inner);
     }
 
     if (el.classList.contains('expressive-code') || (tag === 'figure' && el.querySelector('pre')) || tag === 'pre') {
@@ -180,17 +307,12 @@ const copiedLabel = isEn ? 'Copied' : '已复制';
     if (el.classList.contains('erbium-alert')) {
       const alertType = el.getAttribute('data-alert-type') || 'NOTE';
       const bodyEl = el.querySelector('.erbium-alert-body') ?? el;
-      const inner = Array.from(bodyEl.childNodes)
-        .map((c) => nodeToMd(c, listDepth))
-        .join('')
-        .trim();
-      const quoted = inner
-        ? inner
-            .split('\n')
-            .map((line) => (line.trim() ? `> ${line}` : '>'))
-            .join('\n')
-        : '';
-      return quoted ? `\n\n> [!${alertType}]\n${quoted}\n\n` : `\n\n> [!${alertType}]\n\n`;
+      const quoted = quoteMdLines(
+        Array.from(bodyEl.childNodes)
+          .map((c) => nodeToMd(c, listDepth))
+          .join(''),
+      );
+      return quoted ? `\n\n> [!${alertType}]\n>\n${quoted}\n\n` : `\n\n> [!${alertType}]\n\n`;
     }
 
     switch (tag) {
@@ -244,16 +366,12 @@ const copiedLabel = isEn ? 'Copied' : '已复制';
         return src ? `![${alt}](${src})` : alt;
       }
       case 'blockquote': {
-        const inner = Array.from(el.childNodes)
-          .map((c) => nodeToMd(c, listDepth))
-          .join('')
-          .trim();
-        if (!inner) return '';
-        const quoted = inner
-          .split('\n')
-          .map((line) => (line.trim() ? `> ${line}` : '>'))
-          .join('\n');
-        return `\n\n${quoted}\n\n`;
+        const quoted = quoteMdLines(
+          Array.from(el.childNodes)
+            .map((c) => nodeToMd(c, listDepth))
+            .join(''),
+        );
+        return quoted ? `\n\n${quoted}\n\n` : '';
       }
       case 'ul':
       case 'ol': {
@@ -297,10 +415,27 @@ const copiedLabel = isEn ? 'Copied' : '已复制';
     }
   }
 
+  function formatMdEmbedCopy(title: string, href: string, inner: string): string {
+    const cleanInner = inner.trim();
+    let header = '';
+    if (title && href) {
+      header = `> [**${title}**](${href})`;
+    } else if (title) {
+      header = `> **${title}**`;
+    } else if (href) {
+      header = `> **${href}**`;
+    }
+    const parts: string[] = [];
+    if (header) parts.push(header);
+    if (cleanInner) parts.push(cleanInner);
+    const body = parts.length > 0 ? `${parts.join('\n\n')}\n` : '';
+    return `\n\n___\n${body}---\n\n`;
+  }
+
   function hasMarkdownFormatting(container: HTMLElement): boolean {
     return Boolean(
       container.querySelector(
-        'h1, h2, h3, h4, h5, h6, strong, b, em, i, del, s, code, pre, .expressive-code, .erbium-alert, a[href], img, ul, ol, li, blockquote, table, hr',
+        'h1, h2, h3, h4, h5, h6, strong, b, em, i, del, s, code, pre, .expressive-code, .erbium-inline-copy, .erbium-ctl-wrap, .erbium-alert, .erbium-embed-md, a[href], img, ul, ol, li, blockquote, table, hr',
       ),
     );
   }
@@ -323,14 +458,29 @@ const copiedLabel = isEn ? 'Copied' : '已复制';
     const wrapper = document.createElement('div');
     wrapper.appendChild(range.cloneContents());
 
-    if (!hasMarkdownFormatting(wrapper)) return;
+    // Collect enclosing [!MD] cards when selection is partial (inside a card, so wrapper lacks the outer .erbium-embed-md)
+    const enclosingMdEmbeds: Element[] = [];
+    let cur: Element | null = ancestorEl.closest('.erbium-embed-md');
+    while (cur && mdRoot.contains(cur)) {
+      enclosingMdEmbeds.push(cur);
+      cur = cur.parentElement?.closest('.erbium-embed-md') ?? null;
+    }
 
-    const rawMd = nodeToMd(wrapper, 0)
+    if (enclosingMdEmbeds.length === 0 && !hasMarkdownFormatting(wrapper)) return;
+
+    let rawMd = nodeToMd(wrapper, 0)
       .replace(/[ \t]+\n/g, '\n')
       .replace(/\n{3,}/g, '\n\n')
       .trim();
 
     if (!rawMd || !e.clipboardData) return;
+
+    // Wrap partial selections in enclosing [!MD] fence(s), innermost -> outermost
+    for (const embedEl of enclosingMdEmbeds) {
+      const title = (embedEl.getAttribute('data-embed-title') ?? '').trim();
+      const href = (embedEl.getAttribute('data-embed-href') ?? '').trim();
+      rawMd = formatMdEmbedCopy(title, href, rawMd).trim();
+    }
 
     e.preventDefault();
     e.clipboardData.setData('text/plain', rawMd);

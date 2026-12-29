@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import GithubSlugger from 'github-slugger';
 import { getCollection, type CollectionEntry } from 'astro:content';
 
 export interface TocHeading {
@@ -7,6 +8,9 @@ export interface TocHeading {
   slug: string;
   text: string;
   children: TocHeading[];
+  isEmbed?: boolean;
+  embedKind?: 'md' | 'web';
+  isClickGated?: boolean;
 }
 
 export type SidebarLink = {
@@ -88,35 +92,292 @@ function slugifyHeading(text: string, seen: Map<string, number>): string {
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/[*_~]/g, '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s-]/gu, '')
-    .replace(/\s+/g, '-');
-  const base = cleaned || 'section';
+    .trim();
+  const base = new GithubSlugger().slug(cleaned) || 'section';
   const count = seen.get(base) ?? 0;
   seen.set(base, count + 1);
   return count === 0 ? base : `${base}-${count}`;
 }
 
-function extractHeadingsFromFile(filePath: string | undefined): TocHeading[] {
-  if (!filePath) return [];
-  const absPath = path.resolve(filePath);
-  if (!fs.existsSync(absPath)) return [];
-
-  const content = fs.readFileSync(absPath, 'utf-8');
-  const body = content.replace(/^---[\s\S]*?---\r?\n?/, '');
+function extractHeadingsFromRawMarkdown(
+  body: string,
+  baseDir: string,
+  anchor?: string,
+  depthLimit = 0,
+): TocHeading[] {
   const lines = body.split(/\r?\n/);
-
   const top: TocHeading[] = [];
   const seen = new Map<string, number>();
+  const embedSeen = new Map<string, number>();
   let inFence = false;
 
-  for (const line of lines) {
+  const allocEmbedSlug = (title: string): string => {
+    const cleaned = title
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/[*_~]/g, '')
+      .trim();
+    const base = new GithubSlugger().slug(cleaned) || 'embed';
+    const count = embedSeen.get(base) ?? 0;
+    embedSeen.set(base, count + 1);
+    return count === 0 ? base : `${base}-${count}`;
+  };
+
+  let currentHeading: TocHeading | null = null;
+  let lastH2: TocHeading | null = null;
+  let lastH3: TocHeading | null = null;
+
+  const attachEmbed = (embedNode: TocHeading) => {
+    if (currentHeading) {
+      embedNode.depth = Math.min(currentHeading.depth + 1, 4);
+      currentHeading.children.push(embedNode);
+    } else {
+      embedNode.depth = 2;
+      top.push(embedNode);
+    }
+  };
+
+  const extractEmbeddedSectionHeadings = (
+    targetRaw: string,
+    includeAnchorHeading = false,
+    adaptContextDepth = -1,
+    sharedSeen?: Map<string, number>,
+  ): TocHeading[] => {
+    if (depthLimit >= 2) return [];
+    const hashIdx = targetRaw.indexOf('#');
+    let relFile = (hashIdx === -1 ? targetRaw : targetRaw.slice(0, hashIdx)).trim();
+    try {
+      relFile = decodeURIComponent(relFile);
+    } catch {
+      // keep raw
+    }
+    const targetAnchor = hashIdx === -1 ? '' : decodeURIComponent(targetRaw.slice(hashIdx + 1).trim());
+    if (!relFile || /^https?:\/\//i.test(relFile)) return [];
+    let absTarget = relFile.startsWith('/')
+      ? path.resolve(process.cwd(), relFile.replace(/^\/+/, ''))
+      : path.resolve(baseDir, relFile);
+    if (!fs.existsSync(absTarget) || !fs.statSync(absTarget).isFile()) {
+      const norm = absTarget.replace(/\\/g, '/');
+      const localeMatch = norm.match(/^(.*\/wiki\/)(?!zh-cn\/)([^/]+)\/(.+)$/i);
+      if (localeMatch) {
+        const zhFallback = path.resolve(`${localeMatch[1]}zh-cn/${localeMatch[3]}`);
+        if (fs.existsSync(zhFallback) && fs.statSync(zhFallback).isFile()) absTarget = zhFallback;
+      }
+    }
+    if (!fs.existsSync(absTarget) || !fs.statSync(absTarget).isFile()) return [];
+    const raw = fs.readFileSync(absTarget, 'utf-8').replace(/^---[\s\S]*?---\r?\n?/, '');
+    const tLines = raw.split(/\r?\n/);
+
+    let slice = tLines;
+    if (targetAnchor) {
+      const targetLower = targetAnchor.toLowerCase();
+      const targetSlug = slugifyHeading(targetAnchor, new Map());
+      let start = -1;
+      let startD = 0;
+      let end = tLines.length;
+      let fence = false;
+      for (let k = 0; k < tLines.length; k++) {
+        if (/^\s*(```|~~~)/.test(tLines[k])) { fence = !fence; continue; }
+        if (fence) continue;
+        const hm = tLines[k].match(/^(#{1,6})\s+(.+?)\s*#*$/);
+        if (!hm) continue;
+        const d = hm[1].length;
+        const txt = hm[2].trim();
+        if (start === -1) {
+          if (txt.toLowerCase() === targetLower || slugifyHeading(txt, new Map()) === targetSlug) {
+            start = k;
+            startD = d;
+          }
+        } else if (d <= startD) {
+          end = k;
+          break;
+        }
+      }
+      if (start === -1) return [];
+      slice = tLines.slice(includeAnchorHeading ? start : start + 1, end);
+    }
+
+    const rawHeadings: Array<{ depth: number; rawLine: string; text: string }> = [];
+    let fence = false;
+    for (const l of slice) {
+      if (/^\s*(```|~~~)/.test(l)) { fence = !fence; continue; }
+      if (fence) continue;
+      const hm = l.match(/^(#{1,6})\s+(.+?)\s*#*$/);
+      if (!hm) continue;
+      const d = hm[1].length;
+      const rawText = hm[2]
+        .replace(/`([^`]+)`/g, '$1')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/[*_~]/g, '')
+        .trim();
+      rawHeadings.push({ depth: d, rawLine: hm[2], text: rawText });
+    }
+
+    if (rawHeadings.length === 0) return [];
+    let shift = 0;
+    if (adaptContextDepth >= 0) {
+      const minD = Math.min(...rawHeadings.map((h) => h.depth));
+      const effectiveParent = adaptContextDepth > 0 ? adaptContextDepth : 1; // Top level sits beneath page <h1>
+      shift = Math.min(6, effectiveParent + 1) - minD;
+    }
+
+    const innerSeen = sharedSeen ?? new Map<string, number>();
+    const innerHeadings: TocHeading[] = [];
+    for (const h of rawHeadings) {
+      const shiftedDepth = Math.min(6, Math.max(1, h.depth + shift));
+      if (shiftedDepth < 2 || shiftedDepth > 4) continue;
+      const slug = slugifyHeading(h.rawLine, innerSeen);
+      innerHeadings.push({ depth: shiftedDepth, slug, text: h.text, children: [] });
+    }
+    return innerHeadings;
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (/^\s*(```|~~~)/.test(line)) {
       inFence = !inFence;
       continue;
     }
     if (inFence) continue;
+
+    // Detect `> [!MD]` or `> [!WEB]` blockquotes (only titled cards appear in sidebar)
+    const embedStart = line.match(/^\s*>\s*\[!(MD|WEB)\]\s*$/i);
+    if (embedStart && !anchor) {
+      const kind = embedStart[1].toLowerCase() as 'md' | 'web';
+      const blockLines: string[] = [];
+      let j = i + 1;
+      while (j < lines.length && /^\s*>/.test(lines[j])) {
+        blockLines.push(lines[j].replace(/^\s*>\s?/, '').trim());
+        j++;
+      }
+      i = j - 1;
+
+      const hrIdx = blockLines.findIndex((l) => /^-{3,}$/.test(l));
+      const headLines = (hrIdx === -1 ? blockLines : blockLines.slice(0, hrIdx)).filter(Boolean);
+      const cfgLines = hrIdx === -1 ? [] : blockLines.slice(hrIdx + 1).filter(Boolean);
+      const isClickGated = cfgLines.some((cl) => /^click:\s*(?:true|1|yes)$/i.test(cl));
+      const headingLine = cfgLines.find((cl) => /^heading:/i.test(cl));
+      const headingVal = headingLine ? headingLine.replace(/^heading:\s*/i, '').trim().toLowerCase() : '';
+      const adaptLine = cfgLines.find((cl) => /^adapt:/i.test(cl));
+      const adaptVal = adaptLine ? adaptLine.replace(/^adapt:\s*/i, '').trim().toLowerCase() : '';
+
+      const parseOpt = (val: string, def: boolean): boolean => {
+        if (!val || val === 'auto') return def;
+        if (val === 'true' || val === '1' || val === 'yes') return true;
+        if (val === 'false' || val === '0' || val === 'no') return false;
+        return def;
+      };
+
+      const parseAdapt = (val: string, def: boolean, ctxDepth: number): { enabled: boolean; parentDepth: number } => {
+        if (!val || val === 'auto') return { enabled: def, parentDepth: ctxDepth };
+        if (val === 'false' || val === 'no') return { enabled: false, parentDepth: ctxDepth };
+        if (val === 'true' || val === 'yes') return { enabled: true, parentDepth: ctxDepth };
+        if (/^[0-6]$/.test(val)) {
+          const n = Number(val);
+          return { enabled: true, parentDepth: n <= 1 ? 1 : n };
+        }
+        return { enabled: def, parentDepth: ctxDepth };
+      };
+
+      const attachNormalHeading = (node: TocHeading) => {
+        if (node.depth === 2 || top.length === 0) {
+          top.push(node);
+          lastH2 = node;
+          lastH3 = null;
+          currentHeading = node;
+        } else if (node.depth === 3) {
+          (lastH2 ?? top[top.length - 1]).children.push(node);
+          lastH3 = node;
+          currentHeading = node;
+        } else {
+          (lastH3 ?? lastH2 ?? top[top.length - 1]).children.push(node);
+          currentHeading = node;
+        }
+      };
+
+      if (kind === 'md') {
+        const inlineLinks: string[] = [];
+        let titledEntry: { label: string; url: string } | null = null;
+        for (const hl of headLines) {
+          const lm = hl.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+          if (!lm) continue;
+          const label = lm[1].trim();
+          const url = lm[2].trim();
+          if (!label || label === '=') continue;
+          if (label === '+') {
+            inlineLinks.push(url);
+          } else if (!titledEntry) {
+            titledEntry = { label, url };
+          }
+        }
+
+        if (titledEntry) {
+          // Mode 1 (`[标题](url)`): card item in sidebar (children hidden if click: true)
+          const includeAnchorHeading = parseOpt(headingVal, false);
+          const adaptOpt = parseAdapt(adaptVal, false, currentHeading ? currentHeading.depth : 0);
+          attachEmbed({
+            depth: 3,
+            slug: allocEmbedSlug(titledEntry.label),
+            text: titledEntry.label,
+            isEmbed: true,
+            embedKind: 'md',
+            isClickGated: isClickGated || undefined,
+            children: extractEmbeddedSectionHeadings(
+              titledEntry.url,
+              includeAnchorHeading,
+              adaptOpt.enabled ? adaptOpt.parentDepth : -1,
+            ),
+          });
+        } else if (inlineLinks.length > 0) {
+          const adaptOpt = parseAdapt(adaptVal, true, currentHeading ? currentHeading.depth : 0);
+          if (adaptOpt.enabled) {
+            // Mode 3 (`[+](url)`) WITH adapt enabled: inject headings as normal non-card TOC items!
+            const includeAnchorHeading = parseOpt(headingVal, true);
+            for (const url of inlineLinks) {
+              const embeddedHeadings = extractEmbeddedSectionHeadings(
+                url,
+                includeAnchorHeading,
+                adaptOpt.parentDepth,
+                seen,
+              );
+              for (const h of embeddedHeadings) {
+                attachNormalHeading(h);
+              }
+            }
+          }
+        }
+      } else {
+        // [!WEB]: only explicit title (`[标题](url)` or non-URL plain text before `---`)
+        let webTitle = '';
+        for (const hl of headLines) {
+          const lm = hl.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+          if (lm) {
+            const label = lm[1].trim();
+            if (label && label !== lm[2].trim()) {
+              webTitle = label;
+              break;
+            }
+            continue;
+          }
+          if (!/^<[^<>]+>$/.test(hl) && !/^https?:\/\//i.test(hl)) {
+            webTitle = hl;
+            break;
+          }
+        }
+        if (webTitle) {
+          attachEmbed({
+            depth: 3,
+            slug: allocEmbedSlug(webTitle),
+            text: webTitle,
+            isEmbed: true,
+            embedKind: 'web',
+            isClickGated: isClickGated || undefined,
+            children: [],
+          });
+        }
+      }
+      continue;
+    }
 
     const match = line.match(/^(#{2,4})\s+(.+?)\s*#*$/);
     if (!match) continue;
@@ -132,15 +393,30 @@ function extractHeadingsFromFile(filePath: string | undefined): TocHeading[] {
 
     if (depth === 2 || top.length === 0) {
       top.push(node);
+      lastH2 = node;
+      lastH3 = null;
+      currentHeading = node;
+    } else if (depth === 3) {
+      (lastH2 ?? top[top.length - 1]).children.push(node);
+      lastH3 = node;
+      currentHeading = node;
     } else {
-      const parent = top[top.length - 1];
-      const last = parent.children.at(-1);
-      if (depth === 4 && last?.depth === 3) last.children.push(node);
-      else parent.children.push(node);
+      (lastH3 ?? lastH2 ?? top[top.length - 1]).children.push(node);
+      currentHeading = node;
     }
   }
 
   return top;
+}
+
+function extractHeadingsFromFile(filePath: string | undefined): TocHeading[] {
+  if (!filePath) return [];
+  const absPath = path.resolve(filePath);
+  if (!fs.existsSync(absPath)) return [];
+
+  const content = fs.readFileSync(absPath, 'utf-8');
+  const body = content.replace(/^---[\s\S]*?---\r?\n?/, '');
+  return extractHeadingsFromRawMarkdown(body, path.dirname(absPath));
 }
 
 interface TreeNode {

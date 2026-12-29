@@ -1,11 +1,11 @@
 /**
  * Rehype plugin for Erbium Wiki Markdown images:
  * 1. Adds `loading="lazy"` and `decoding="async"` to all standard Markdown images.
- * 2. Supports reserved title directive `[click-to-load]` (and `[click-to-load]~Caption`):
+ * 2. Supports reserved title directive `[click]` (and `[click]~Caption`):
  *    - `![](a.png)` -> normal lazy image
  *    - `![](a.png "Title")` -> normal lazy image with title
- *    - `![](a.png "[click-to-load]")` -> click-to-load placeholder, no title
- *    - `![](a.png "[click-to-load]~高清截图")` -> click-to-load placeholder, title = "高清截图"
+ *    - `![](a.png "[click]")` -> click-to-load placeholder, no title
+ *    - `![](a.png "[click]~高清截图")` -> click-to-load placeholder, title = "高清截图"
  *    Standard Markdown renderers simply treat the title string as an ordinary image title.
  */
 
@@ -38,7 +38,7 @@ export default function rehypeWikiImages() {
       const rawTitle = typeof props.title === 'string' ? props.title.trim() : '';
       const directiveMatch = rawTitle ? rawTitle.match(DIRECTIVE_RE) : null;
 
-      if (directiveMatch && directiveMatch[1].toLowerCase() === 'click-to-load' && parent && index >= 0) {
+      if (directiveMatch && directiveMatch[1].toLowerCase() === 'click' && parent && index >= 0) {
         const src = typeof props.src === 'string' ? props.src : '';
         const alt = typeof props.alt === 'string' ? props.alt : '';
         const caption = (directiveMatch[2] ?? '').trim();

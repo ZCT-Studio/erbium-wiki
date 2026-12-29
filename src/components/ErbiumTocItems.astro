@@ -4,22 +4,48 @@ import type { TocHeading } from '../lib/wikiNav';
 interface Props {
   headings: TocHeading[];
   href: string;
+  insideEmbed?: boolean;
 }
-const { headings, href } = Astro.props;
+const { headings, href, insideEmbed = false } = Astro.props;
 ---
 
 {headings.map((heading) => {
-  const children = (heading.children ?? []).filter((item) => item.depth < 5);
+  const children = (heading.children ?? []).filter((item) => heading.isEmbed || item.isEmbed || item.depth < 5);
   return (
     <li class="erbium-toc-item">
-      <div class="erbium-toc-node" data-depth={heading.depth} data-sub-open="false">
+      <div
+        class="erbium-toc-node"
+        data-depth={heading.depth}
+        data-sub-open="false"
+        data-is-embed={heading.isEmbed ? 'true' : undefined}
+        data-embed-gate-id={heading.isClickGated ? heading.slug : undefined}
+        data-embed-loaded={heading.isClickGated ? 'false' : undefined}
+      >
         <div class="erbium-toc-row">
           <a
             href={`${href}#${heading.slug}`}
-            class:list={['erbium-toc-link', { 'is-sub': heading.depth > 2 }]}
-            data-toc-slug={href ? undefined : heading.slug}
+            class:list={['erbium-toc-link', { 'is-sub': heading.depth > 2 || insideEmbed, 'is-embed': heading.isEmbed }]}
+            data-toc-slug={href || heading.isEmbed || insideEmbed ? undefined : heading.slug}
           >
-            {heading.text}
+            {heading.isEmbed && (
+              <svg class="erbium-toc-embed-icon" width="12" height="12" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                {heading.embedKind === 'web' ? (
+                  <>
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="2" y1="12" x2="22" y2="12" />
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                  </>
+                ) : (
+                  <>
+                    <polyline points="15 10 20 15 15 20" />
+                    <path d="M4 4v7a4 4 0 0 0 4 4h12" />
+                  </>
+                )}
+              </svg>
+            )}
+            <span>{heading.text}</span>
           </a>
           {children.length > 0 && (
             <button type="button" class="erbium-toc-toggle" aria-expanded="false"
@@ -36,7 +62,7 @@ const { headings, href } = Astro.props;
           <div class="erbium-collapse" data-open="false" data-toc-subpanel>
             <div class="erbium-collapse-inner">
               <ul class="erbium-toc-sublist">
-                <Astro.self headings={children} href={href} />
+                <Astro.self headings={children} href={href} insideEmbed={Boolean(insideEmbed || heading.isEmbed)} />
               </ul>
             </div>
           </div>

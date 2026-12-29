@@ -141,7 +141,8 @@ const crowdinTranslateHref = isEn
       <span class="erbium-doc-footer-meta">
         <a href="https://github.com/ZCT-Studio/erbium-wiki" target="_blank" rel="noreferrer">Erbium-Wiki</a> ·{' '}
         <a href="https://github.com/ZCT-Studio" target="_blank" rel="noreferrer">ZCT Studio</a> ·{' '}
-        <a href="https://github.com/ZCT-Studio/erbium-wiki/blob/main/LICENSE" target="_blank" rel="noreferrer">CC-BY-SA 4.0</a>
+        <a href="https://github.com/ZCT-Studio/erbium-wiki/blob/main/LICENSE" target="_blank" rel="noreferrer">{isEn ? 'Site · All rights reserved' : '站点 · 保留所有权利'}</a> ·{' '}
+        <a href="https://github.com/ZCT-Studio/erbium-wiki/blob/main/wiki/LICENSE" target="_blank" rel="noreferrer">{isEn ? 'Articles' : '文章'} · CC BY-SA 4.0</a>
       </span>
       <a
         href="https://crowdin.com/?utm_term=click-badge-add-on"
@@ -210,41 +211,410 @@ const crowdinTranslateHref = isEn
     }).format(d);
   });
 
-  // Click-to-load images (`![](a.png "[click-to-load]")` / `[click-to-load]~Caption`)
-  document.querySelectorAll<HTMLElement>('.erbium-ctl-wrap[data-ctl-src]').forEach((wrap) => {
-    const btn = wrap.querySelector<HTMLButtonElement>('.erbium-ctl-btn');
-    if (!btn || btn.dataset.ctlBound === 'true') return;
-    btn.dataset.ctlBound = 'true';
+  // Click-to-load images (`![](a.png "[click]")` / `[click]~Caption`)
+  function bindClickToLoadImages(scope: ParentNode = document) {
+    scope.querySelectorAll<HTMLElement>('.erbium-ctl-wrap[data-ctl-src]').forEach((wrap) => {
+      const btn = wrap.querySelector<HTMLButtonElement>('.erbium-ctl-btn');
+      if (!btn || btn.dataset.ctlBound === 'true') return;
+      btn.dataset.ctlBound = 'true';
 
-    btn.addEventListener('click', () => {
-      const src = wrap.dataset.ctlSrc;
-      if (!src || btn.disabled) return;
-      const alt = wrap.dataset.ctlAlt ?? '';
-      const title = wrap.dataset.ctlTitle ?? '';
-      const loadingText = wrap.dataset.ctlLoading || 'Loading…';
-      const retryText = wrap.dataset.ctlRetry || 'Failed to load · Click to retry';
-      const subEl = btn.querySelector<HTMLElement>('.erbium-ctl-sub') ?? btn.querySelector<HTMLElement>('.erbium-ctl-label');
+      btn.addEventListener('click', () => {
+        const src = wrap.dataset.ctlSrc;
+        if (!src || btn.disabled) return;
+        const alt = wrap.dataset.ctlAlt ?? '';
+        const title = wrap.dataset.ctlTitle ?? '';
+        const loadingText = wrap.dataset.ctlLoading || 'Loading…';
+        const retryText = wrap.dataset.ctlRetry || 'Failed to load · Click to retry';
+        const subEl = btn.querySelector<HTMLElement>('.erbium-ctl-sub') ?? btn.querySelector<HTMLElement>('.erbium-ctl-label');
+        const prevText = subEl?.textContent ?? '';
+
+        btn.disabled = true;
+        btn.classList.add('is-loading');
+        if (subEl) subEl.textContent = loadingText;
+
+        const img = document.createElement('img');
+        img.alt = alt;
+        if (title) img.title = title;
+        img.decoding = 'async';
+        img.className = 'erbium-ctl-loaded';
+
+        img.addEventListener('load', () => {
+          wrap.replaceWith(img);
+        });
+        img.addEventListener('error', () => {
+          btn.disabled = false;
+          btn.classList.remove('is-loading');
+          if (subEl) subEl.textContent = retryText || prevText;
+        });
+        img.src = src;
+      });
+    });
+  }
+  bindClickToLoadImages();
+
+  // [!MD] & [!WEB] Embeds: on-demand fragment fetch, copy source, click-to-load, and lazy load
+  async function hydrateEmbed(el: HTMLElement): Promise<boolean> {
+    if (el.dataset.embedState === 'ready') return true;
+    if (el.dataset.embedLoading === 'true') return false;
+
+    const fragmentSrc = el.dataset.embedSrc;
+    if (fragmentSrc) {
+      const gateBtn = el.querySelector<HTMLButtonElement>('.erbium-embed-gate-btn');
+      const subEl = gateBtn?.querySelector<HTMLElement>('.erbium-ctl-sub') ?? gateBtn?.querySelector<HTMLElement>('.erbium-ctl-label');
       const prevText = subEl?.textContent ?? '';
+      const loadingText = gateBtn?.dataset.loadingText || 'Loading…';
+      const retryText = el.dataset.embedRetryText || 'Failed to load · Click to retry';
 
-      btn.disabled = true;
-      btn.classList.add('is-loading');
+      el.dataset.embedLoading = 'true';
+      if (gateBtn) {
+        gateBtn.disabled = true;
+        gateBtn.classList.add('is-loading');
+      }
       if (subEl) subEl.textContent = loadingText;
 
-      const img = document.createElement('img');
-      img.alt = alt;
-      if (title) img.title = title;
-      img.decoding = 'async';
-      img.className = 'erbium-ctl-loaded';
+      try {
+        const res = await fetch(fragmentSrc);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = (await res.json()) as { html?: string; raw?: string };
+        const tpl = document.createElement('template');
+        tpl.innerHTML = payload.html ?? '';
 
-      img.addEventListener('load', () => {
-        wrap.replaceWith(img);
-      });
-      img.addEventListener('error', () => {
-        btn.disabled = false;
-        btn.classList.remove('is-loading');
+        if (payload.raw) {
+          const rawTpl = document.createElement('template');
+          rawTpl.className = 'erbium-embed-raw';
+          rawTpl.content.textContent = payload.raw;
+          el.appendChild(rawTpl);
+        }
+
+        const gate = el.querySelector('.erbium-embed-gate');
+        if (gate) {
+          gate.replaceWith(tpl.content.cloneNode(true));
+        } else {
+          el.appendChild(tpl.content.cloneNode(true));
+        }
+
+        delete el.dataset.embedSrc;
+        delete el.dataset.embedLoading;
+        el.dataset.embedState = 'ready';
+        el.classList.remove('is-lazy', 'is-click-gated');
+
+        if (el.id) {
+          document.querySelectorAll<HTMLElement>(`[data-embed-gate-id="${CSS.escape(el.id)}"]`).forEach((node) => {
+            node.setAttribute('data-embed-loaded', 'true');
+          });
+        }
+
+        bindClickToLoadImages(el);
+        bindSvgZoom(el);
+        observeLazyEmbeds(el);
+        return true;
+      } catch {
+        delete el.dataset.embedLoading;
+        if (gateBtn) {
+          gateBtn.disabled = false;
+          gateBtn.classList.remove('is-loading');
+        }
         if (subEl) subEl.textContent = retryText || prevText;
+        return false;
+      }
+    }
+
+    el.dataset.embedState = 'ready';
+    el.classList.remove('is-lazy', 'is-click-gated');
+
+    // Materialize inline click-gated <template> body on first click (if present)
+    const bodyTpl = el.querySelector<HTMLTemplateElement>('template.erbium-embed-body-tpl');
+    if (bodyTpl) {
+      bodyTpl.replaceWith(bodyTpl.content.cloneNode(true));
+    }
+
+    const iframe = el.querySelector<HTMLIFrameElement>('iframe[data-embed-src], iframe[data-embed-srcdoc]');
+    if (iframe) {
+      if (iframe.dataset.embedSrcdoc !== undefined) {
+        iframe.srcdoc = iframe.dataset.embedSrcdoc;
+        delete iframe.dataset.embedSrcdoc;
+      } else if (iframe.dataset.embedSrc) {
+        iframe.src = iframe.dataset.embedSrc;
+        delete iframe.dataset.embedSrc;
+      }
+    }
+    el.querySelector('.erbium-embed-gate')?.remove();
+
+    // Reveal sidebar child toggle for this embed once loaded (remains manually collapsed)
+    if (el.id) {
+      document.querySelectorAll<HTMLElement>(`[data-embed-gate-id="${CSS.escape(el.id)}"]`).forEach((node) => {
+        node.setAttribute('data-embed-loaded', 'true');
       });
-      img.src = src;
+    }
+
+    bindClickToLoadImages(el);
+    bindSvgZoom(el);
+    return true;
+  }
+
+  // Delegated click handler so copy / click-to-load always work regardless of DOM timing
+  if (!document.documentElement.dataset.erbiumEmbedDelegated) {
+    document.documentElement.dataset.erbiumEmbedDelegated = 'true';
+    document.addEventListener('click', async (event) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+
+      const gateBtn = target.closest<HTMLButtonElement>('.erbium-embed-gate-btn');
+      if (gateBtn) {
+        const embedEl = gateBtn.closest<HTMLElement>('.erbium-embed');
+        if (embedEl) await hydrateEmbed(embedEl);
+        return;
+      }
+
+      const copyBtn = target.closest<HTMLButtonElement>('.erbium-embed-copy');
+      if (copyBtn) {
+        const embedEl = copyBtn.closest<HTMLElement>('.erbium-embed');
+        let rawTpl = embedEl?.querySelector<HTMLTemplateElement>('template.erbium-embed-raw') ?? null;
+        if (!rawTpl && embedEl?.dataset.embedSrc) {
+          const ok = await hydrateEmbed(embedEl);
+          if (!ok) return;
+          rawTpl = embedEl.querySelector<HTMLTemplateElement>('template.erbium-embed-raw');
+        }
+        const text = rawTpl?.content.textContent ?? '';
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          copyBtn.classList.add('is-copied');
+          const copiedLabel = copyBtn.dataset.copiedLabel || 'Copied';
+          const copyLabel = copyBtn.dataset.copyLabel || 'Copy';
+          copyBtn.setAttribute('title', copiedLabel);
+          copyBtn.setAttribute('aria-label', copiedLabel);
+          window.setTimeout(() => {
+            copyBtn.classList.remove('is-copied');
+            copyBtn.setAttribute('title', copyLabel);
+            copyBtn.setAttribute('aria-label', copyLabel);
+          }, 1500);
+        } catch {
+          // Ignore clipboard errors in restricted contexts
+        }
+      }
     });
-  });
+  }
+
+  let lazyIo: IntersectionObserver | null = null;
+  function observeLazyEmbeds(scope: ParentNode = document) {
+    const lazyEmbeds = Array.from(scope.querySelectorAll<HTMLElement>('.erbium-embed.is-lazy'));
+    if (lazyEmbeds.length === 0) return;
+    if ('IntersectionObserver' in window) {
+      if (!lazyIo) {
+        lazyIo = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                const target = entry.target as HTMLElement;
+                hydrateEmbed(target);
+                lazyIo?.unobserve(target);
+              }
+            }
+          },
+          { rootMargin: '200px 0px' },
+        );
+      }
+      lazyEmbeds.forEach((el) => lazyIo?.observe(el));
+    } else {
+      lazyEmbeds.forEach(hydrateEmbed);
+    }
+  }
+  observeLazyEmbeds();
+
+  // Support any future LANGUAGE_xxx locale tag beyond built-in CSS rules (zh-cn / en-us)
+  const htmlLang = (document.documentElement.lang || '').trim().toLowerCase().replace(/_/g, '-');
+  if (htmlLang) {
+    document.querySelectorAll<HTMLElement>('.erbium-lang-only[data-lang-only]').forEach((el) => {
+      const target = (el.dataset.langOnly || '').trim().toLowerCase().replace(/_/g, '-');
+      if (target && (htmlLang === target || htmlLang.startsWith(`${target}-`))) {
+        el.style.display = 'block';
+      }
+    });
+  }
+
+  // [!SVG] isolated pinch / Ctrl+wheel zoom & pan (prevents zooming the whole page)
+  function bindSvgZoom(scope: ParentNode = document) {
+    scope.querySelectorAll<HTMLElement>('.erbium-embed-svg-stage').forEach((stage) => {
+    if (stage.dataset.svgZoomBound === 'true') return;
+    stage.dataset.svgZoomBound = 'true';
+    const canvas = stage.querySelector<HTMLElement>('.erbium-embed-svg-canvas');
+    const badge = stage.querySelector<HTMLButtonElement>('.erbium-svg-zoom-badge');
+    if (!canvas) return;
+
+    let scale = 1;
+    let panX = 0;
+    let panY = 0;
+    const MIN_SCALE = 1;
+    const MAX_SCALE = 8;
+
+    const applyTransform = () => {
+      if (scale <= 1.01) {
+        scale = 1;
+        panX = 0;
+        panY = 0;
+        canvas.style.transform = '';
+        stage.classList.remove('is-zoomed', 'is-panning');
+        if (badge) badge.hidden = true;
+      } else {
+        canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+        stage.classList.add('is-zoomed');
+        if (badge) {
+          badge.hidden = false;
+          badge.textContent = `${Math.round(scale * 100)}%`;
+        }
+      }
+    };
+
+    const zoomAt = (nextScale: number, clientX: number, clientY: number) => {
+      const clamped = Math.min(MAX_SCALE, Math.max(MIN_SCALE, nextScale));
+      if (clamped === scale) return;
+      const rect = stage.getBoundingClientRect();
+      const ox = clientX - (rect.left + rect.width / 2);
+      const oy = clientY - (rect.top + rect.height / 2);
+      const ratio = clamped / scale;
+      panX = ox - (ox - panX) * ratio;
+      panY = oy - (oy - panY) * ratio;
+      scale = clamped;
+      applyTransform();
+    };
+
+    const resetZoom = () => {
+      scale = 1;
+      panX = 0;
+      panY = 0;
+      applyTransform();
+    };
+
+    badge?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      resetZoom();
+    });
+
+    stage.addEventListener('dblclick', (e) => {
+      if ((e.target as HTMLElement | null)?.closest('.erbium-svg-zoom-badge')) return;
+      resetZoom();
+    });
+
+    // Trackpad pinch-to-zoom & Ctrl/Cmd+Wheel
+    stage.addEventListener(
+      'wheel',
+      (e) => {
+        if (!e.ctrlKey && !e.metaKey) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const delta = Math.max(-120, Math.min(120, e.deltaY));
+        const factor = Math.exp(-delta * 0.01);
+        zoomAt(scale * factor, e.clientX, e.clientY);
+      },
+      { passive: false },
+    );
+
+    // Safari gesture events
+    let lastGestureScale = 1;
+    let gestureCenterX = 0;
+    let gestureCenterY = 0;
+    stage.addEventListener(
+      'gesturestart',
+      (e: Event) => {
+        e.preventDefault();
+        lastGestureScale = 1;
+        const rect = stage.getBoundingClientRect();
+        gestureCenterX = rect.left + rect.width / 2;
+        gestureCenterY = rect.top + rect.height / 2;
+      },
+      { passive: false } as AddEventListenerOptions,
+    );
+    stage.addEventListener(
+      'gesturechange',
+      (e: Event) => {
+        e.preventDefault();
+        const ge = e as Event & { scale?: number };
+        const cur = typeof ge.scale === 'number' && ge.scale > 0 ? ge.scale : 1;
+        zoomAt(scale * (cur / lastGestureScale), gestureCenterX, gestureCenterY);
+        lastGestureScale = cur;
+      },
+      { passive: false } as AddEventListenerOptions,
+    );
+    stage.addEventListener('gestureend', (e: Event) => e.preventDefault(), { passive: false } as AddEventListenerOptions);
+
+    // Touch pinch-zoom & zoomed single-finger pan
+    let pinchDist = 0;
+    let touchPanX = 0;
+    let touchPanY = 0;
+    const dist = (a: Touch, b: Touch) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+
+    stage.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length === 2) {
+          pinchDist = dist(e.touches[0], e.touches[1]);
+        } else if (e.touches.length === 1 && scale > 1) {
+          touchPanX = e.touches[0].clientX;
+          touchPanY = e.touches[0].clientY;
+        }
+      },
+      { passive: true },
+    );
+
+    stage.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches.length === 2 && pinchDist > 0) {
+          e.preventDefault();
+          const d = dist(e.touches[0], e.touches[1]);
+          const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          zoomAt(scale * (d / pinchDist), cx, cy);
+          pinchDist = d;
+        } else if (e.touches.length === 1 && scale > 1) {
+          e.preventDefault();
+          panX += e.touches[0].clientX - touchPanX;
+          panY += e.touches[0].clientY - touchPanY;
+          touchPanX = e.touches[0].clientX;
+          touchPanY = e.touches[0].clientY;
+          applyTransform();
+        }
+      },
+      { passive: false },
+    );
+
+    stage.addEventListener('touchend', () => {
+      pinchDist = 0;
+    });
+    stage.addEventListener('touchcancel', () => {
+      pinchDist = 0;
+    });
+
+    // Desktop pointer drag pan when zoomed
+    let dragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' || e.button !== 0 || scale <= 1) return;
+      if ((e.target as HTMLElement | null)?.closest('.erbium-svg-zoom-badge')) return;
+      dragging = true;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      stage.classList.add('is-panning');
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      panX += e.clientX - dragStartX;
+      panY += e.clientY - dragStartY;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      applyTransform();
+    });
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      stage.classList.remove('is-panning');
+    };
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+    });
+  }
+  bindSvgZoom();
 </script>

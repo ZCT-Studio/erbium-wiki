@@ -2,6 +2,8 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import wikiImages from './src/lib/wikiImages.mjs';
+import embedFragments from './src/lib/embedFragments.mjs';
+import remarkEmbeds from './src/lib/remarkEmbeds.mjs';
 import remarkGithubAlerts from './src/lib/remarkGithubAlerts.mjs';
 import rehypeWikiImages from './src/lib/rehypeWikiImages.mjs';
 import rehypeWikiLinks from './src/lib/rehypeWikiLinks.ts';
@@ -10,21 +12,22 @@ import { remarkInlineText, rehypeInlineCopy } from './src/lib/inlineCopy.mjs';
 export default defineConfig({
   site: 'https://wiki.er.zct-studio.cn',
   markdown: {
-    remarkPlugins: [remarkGithubAlerts, remarkInlineText],
+    remarkPlugins: [remarkEmbeds, remarkGithubAlerts, remarkInlineText],
     rehypePlugins: [rehypeWikiLinks, rehypeWikiImages, rehypeInlineCopy],
   },
   integrations: [
     wikiImages,
+    embedFragments,
     starlight({
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 4 },
       title: 'Erbium Wiki',
       description: 'Erbium 官方文档 · Official Documentation for Erbium',
       pagefind: false,
       logo: {
-        src: './public/proprietary/erbium-logo.png',
+        src: './public/proprietary/erbium_embed.svg',
         alt: 'Erbium',
       },
-      favicon: '/proprietary/erbium-logo.png',
+      favicon: '/proprietary/erbium_embed.svg',
       defaultLocale: 'zh-cn',
       locales: {
         'zh-cn': {

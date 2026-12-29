@@ -144,7 +144,7 @@ const t = isEn
     <meta name="twitter:title" content={t.pageTitle} />
     <meta name="twitter:description" content={t.subtitle} />
     <meta name="twitter:image" content={ogImage} />
-    <link rel="icon" type="image/png" href={`${base}/proprietary/erbium-logo.png`} />
+    <link rel="icon" type="image/svg+xml" href={`${base}/proprietary/erbium_embed.svg`} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -169,7 +169,7 @@ const t = isEn
       <div class="header-inner">
         <div class="brand-wrap" translate="no">
           <a href={homeHref} class="brand">
-            <img class="brand-icon" src={`${base}/proprietary/erbium-logo.png`} alt="Erbium" width="26" height="26" />
+            <img class="brand-icon" src={`${base}/proprietary/erbium_embed.svg`} alt="Erbium" width="26" height="26" />
             <span class="brand-text">Erbium</span>
           </a>
           <a href={isEn ? `${base}/en-us/` : `${base}/zh-cn/`} class="brand-wiki" title={isEn ? 'Wiki Home' : '文档起始页'}>Wiki</a>
@@ -311,7 +311,8 @@ const t = isEn
           <span>
             <a href="https://github.com/ZCT-Studio/erbium-wiki" target="_blank" rel="noreferrer">Erbium-Wiki</a> ·{' '}
             <a href="https://github.com/ZCT-Studio" target="_blank" rel="noreferrer">ZCT Studio</a> ·{' '}
-            <a href="https://github.com/ZCT-Studio/erbium-wiki/blob/main/LICENSE" target="_blank" rel="noreferrer">CC-BY-SA 4.0</a>
+            <a href="https://github.com/ZCT-Studio/erbium-wiki/blob/main/LICENSE" target="_blank" rel="noreferrer">{isEn ? 'Site · All rights reserved' : '站点 · 保留所有权利'}</a> ·{' '}
+            <a href="https://github.com/ZCT-Studio/erbium-wiki/blob/main/wiki/LICENSE" target="_blank" rel="noreferrer">{isEn ? 'Articles' : '文章'} · CC BY-SA 4.0</a>
           </span>
           <a
             href="https://crowdin.com/?utm_term=click-badge-add-on"

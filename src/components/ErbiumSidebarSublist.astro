@@ -23,11 +23,12 @@ function hasCurrent(entries: SidebarEntry[]): boolean {
   {
     sublist.map((entry) => {
       if (entry.type === 'link') {
-        const sections = entry.isCurrent
-          ? currentTocItems.length > 0
-            ? currentTocItems
-            : (entry.headings ?? [])
-          : (entry.headings ?? []);
+        const sections =
+          entry.headings && entry.headings.length > 0
+            ? entry.headings
+            : entry.isCurrent
+              ? currentTocItems
+              : [];
         const hasSections = sections.length > 0;
         const initialOpen = entry.isCurrent && hasSections;
 
