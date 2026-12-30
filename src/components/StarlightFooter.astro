@@ -253,6 +253,47 @@ const crowdinTranslateHref = isEn
   bindClickToLoadImages();
 
   // [!MD] & [!WEB] Embeds: on-demand fragment fetch, copy source, click-to-load, and lazy load
+  const EXECUTABLE_SCRIPT_TYPES = new Set([
+    '',
+    'text/javascript',
+    'application/javascript',
+    'text/ecmascript',
+    'application/ecmascript',
+    'module',
+  ]);
+
+  async function runEmbeddedScripts(scripts: Array<HTMLScriptElement | SVGScriptElement>): Promise<void> {
+    for (const oldScript of scripts) {
+      if (!oldScript.isConnected) continue;
+      const typeAttr = (oldScript.getAttribute('type') || '').trim().toLowerCase();
+      if (!EXECUTABLE_SCRIPT_TYPES.has(typeAttr)) continue;
+
+      const fresh =
+        oldScript.namespaceURI === 'http://www.w3.org/2000/svg'
+          ? (document.createElementNS('http://www.w3.org/2000/svg', 'script') as SVGScriptElement)
+          : document.createElement('script');
+
+      for (const attr of Array.from(oldScript.attributes)) {
+        fresh.setAttribute(attr.name, attr.value);
+      }
+
+      const hasSrc = fresh.hasAttribute('src') || fresh.hasAttribute('href');
+      if (hasSrc) {
+        if (fresh instanceof HTMLScriptElement && !fresh.hasAttribute('async')) {
+          fresh.async = false;
+        }
+        await new Promise<void>((resolve) => {
+          fresh.addEventListener('load', () => resolve(), { once: true });
+          fresh.addEventListener('error', () => resolve(), { once: true });
+          oldScript.replaceWith(fresh);
+        });
+      } else {
+        fresh.textContent = oldScript.textContent ?? '';
+        oldScript.replaceWith(fresh);
+      }
+    }
+  }
+
   async function hydrateEmbed(el: HTMLElement): Promise<boolean> {
     if (el.dataset.embedState === 'ready') return true;
     if (el.dataset.embedLoading === 'true') return false;
@@ -286,11 +327,15 @@ const crowdinTranslateHref = isEn
           el.appendChild(rawTpl);
         }
 
+        const frag = tpl.content.cloneNode(true) as DocumentFragment;
+        // Collect only scripts belonging to this fragment (nested <template> contents stay inert until clicked)
+        const pendingScripts = Array.from(frag.querySelectorAll<HTMLScriptElement | SVGScriptElement>('script'));
+
         const gate = el.querySelector('.erbium-embed-gate');
         if (gate) {
-          gate.replaceWith(tpl.content.cloneNode(true));
+          gate.replaceWith(frag);
         } else {
-          el.appendChild(tpl.content.cloneNode(true));
+          el.appendChild(frag);
         }
 
         delete el.dataset.embedSrc;
@@ -304,6 +349,7 @@ const crowdinTranslateHref = isEn
           });
         }
 
+        await runEmbeddedScripts(pendingScripts);
         bindClickToLoadImages(el);
         bindSvgZoom(el);
         observeLazyEmbeds(el);
@@ -323,9 +369,12 @@ const crowdinTranslateHref = isEn
     el.classList.remove('is-lazy', 'is-click-gated');
 
     // Materialize inline click-gated <template> body on first click (if present)
+    let pendingScripts: Array<HTMLScriptElement | SVGScriptElement> = [];
     const bodyTpl = el.querySelector<HTMLTemplateElement>('template.erbium-embed-body-tpl');
     if (bodyTpl) {
-      bodyTpl.replaceWith(bodyTpl.content.cloneNode(true));
+      const frag = bodyTpl.content.cloneNode(true) as DocumentFragment;
+      pendingScripts = Array.from(frag.querySelectorAll<HTMLScriptElement | SVGScriptElement>('script'));
+      bodyTpl.replaceWith(frag);
     }
 
     const iframe = el.querySelector<HTMLIFrameElement>('iframe[data-embed-src], iframe[data-embed-srcdoc]');
@@ -347,8 +396,12 @@ const crowdinTranslateHref = isEn
       });
     }
 
+    if (pendingScripts.length > 0) {
+      await runEmbeddedScripts(pendingScripts);
+    }
     bindClickToLoadImages(el);
     bindSvgZoom(el);
+    observeLazyEmbeds(el);
     return true;
   }
 

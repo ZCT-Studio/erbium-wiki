@@ -1,0 +1,201 @@
+---
+import type { TocHeading } from '../lib/wikiNav';
+
+const { toc, locale } = Astro.locals.starlightRoute;
+const isEn = locale === 'en-us';
+const rawItems = ((toc?.items ?? []) as TocHeading[]).filter((item) => item.slug !== '_top' && item.depth <= 4);
+
+interface FlatTocItem {
+  slug: string;
+  text: string;
+  depth: number;
+}
+
+function flatten(items: TocHeading[], out: FlatTocItem[] = []): FlatTocItem[] {
+  for (const item of items) {
+    if (!item || item.slug === '_top' || item.depth > 4) continue;
+    out.push({ slug: item.slug, text: item.text, depth: item.depth });
+    if (Array.isArray(item.children) && item.children.length > 0) {
+      flatten(item.children, out);
+    }
+  }
+  return out;
+}
+
+const items = flatten(rawItems);
+---
+
+{
+  items.length > 0 && (
+    <nav class="erbium-rtoc" aria-label={isEn ? 'On this page' : '本页目录'} data-erbium-rtoc>
+      <div class="erbium-rtoc-head">
+        <svg
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="8" y1="6" x2="21" y2="6" />
+          <line x1="8" y1="12" x2="21" y2="12" />
+          <line x1="8" y1="18" x2="21" y2="18" />
+          <line x1="3" y1="6" x2="3.01" y2="6" />
+          <line x1="3" y1="12" x2="3.01" y2="12" />
+          <line x1="3" y1="18" x2="3.01" y2="18" />
+        </svg>
+        <span>{isEn ? 'On this page' : '本页目录'}</span>
+      </div>
+
+      <div class="erbium-rtoc-track">
+        <span class="erbium-rtoc-indicator" aria-hidden="true" data-rtoc-indicator></span>
+        <ul class="erbium-rtoc-list">
+          {items.map((item) => (
+            <li class="erbium-rtoc-item" data-depth={item.depth}>
+              <a
+                href={`#${item.slug}`}
+                class="erbium-rtoc-link"
+                data-rtoc-slug={item.slug}
+                data-depth={item.depth}
+              >
+                <span>{item.text}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <button type="button" class="erbium-rtoc-top" data-rtoc-top>
+        <svg
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m18 15-6-6-6 6" />
+        </svg>
+        <span>{isEn ? 'Back to top' : '回到顶部'}</span>
+      </button>
+    </nav>
+  )
+}
+
+<script>
+  function initRightToc() {
+    const nav = document.querySelector<HTMLElement>('[data-erbium-rtoc]');
+    if (!nav || nav.dataset.bound === 'true') return;
+    nav.dataset.bound = 'true';
+
+    const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('[data-rtoc-slug]'));
+    const indicator = nav.querySelector<HTMLElement>('[data-rtoc-indicator]');
+    const track = nav.querySelector<HTMLElement>('.erbium-rtoc-track');
+    const topBtn = nav.querySelector<HTMLButtonElement>('[data-rtoc-top]');
+    if (links.length === 0) return;
+
+    const entries = links
+      .map((link) => {
+        const slug = link.dataset.rtocSlug;
+        const el = slug ? document.getElementById(slug) : null;
+        return el ? { slug, el, link } : null;
+      })
+      .filter((item): item is { slug: string; el: HTMLElement; link: HTMLAnchorElement } => item !== null);
+
+    if (entries.length === 0) return;
+
+    let currentSlug = '';
+
+    const moveIndicator = (link: HTMLAnchorElement | null) => {
+      if (!indicator || !track || !link) return;
+      const trackRect = track.getBoundingClientRect();
+      const linkRect = link.getBoundingClientRect();
+      if (trackRect.height === 0 || linkRect.height === 0) return;
+      const top = Math.max(0, linkRect.top - trackRect.top + 3);
+      const height = Math.max(14, linkRect.height - 6);
+      indicator.style.transform = `translateY(${top}px)`;
+      indicator.style.height = `${height}px`;
+      indicator.style.opacity = '1';
+    };
+
+    const setActive = (slug: string) => {
+      if (slug === currentSlug) return;
+      currentSlug = slug;
+      let activeLink: HTMLAnchorElement | null = null;
+      for (const link of links) {
+        const active = link.dataset.rtocSlug === slug;
+        link.classList.toggle('is-active', active);
+        if (active) {
+          link.setAttribute('aria-current', 'true');
+          activeLink = link;
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      }
+      moveIndicator(activeLink);
+      // Keep active link visible inside scrollable right rail
+      if (activeLink && nav.scrollHeight > nav.clientHeight) {
+        activeLink.scrollIntoView({ block: 'nearest' });
+      }
+    };
+
+    const syncFromScroll = () => {
+      const page = document.scrollingElement;
+      const scrollTop = page?.scrollTop ?? window.scrollY;
+      if (topBtn) {
+        topBtn.classList.toggle('is-visible', scrollTop > 240);
+      }
+      if (page && page.scrollHeight > page.clientHeight && page.scrollHeight - page.clientHeight - scrollTop <= 4) {
+        setActive(entries[entries.length - 1].slug);
+        return;
+      }
+      const threshold = 110;
+      let best = entries[0];
+      for (const item of entries) {
+        if (item.el.getBoundingClientRect().top <= threshold) {
+          best = item;
+        } else {
+          break;
+        }
+      }
+      setActive(best.slug);
+    };
+
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        syncFromScroll();
+      });
+    };
+
+    links.forEach((link) => {
+      link.addEventListener('click', () => {
+        const slug = link.dataset.rtocSlug;
+        if (slug) setActive(slug);
+      });
+    });
+
+    topBtn?.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', () => {
+      const activeLink = links.find((l) => l.dataset.rtocSlug === currentSlug) ?? null;
+      moveIndicator(activeLink);
+      syncFromScroll();
+    });
+
+    syncFromScroll();
+  }
+
+  initRightToc();
+</script>

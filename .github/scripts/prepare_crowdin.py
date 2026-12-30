@@ -2,10 +2,13 @@
 
 import hashlib
 import re
-import shutil
+import sys
 from pathlib import Path
 
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from nt_blocks import extract_nt_blocks
 
 
 def upload_name(path):
@@ -32,15 +35,21 @@ def main():
             raise ValueError(f"Duplicate Crowdin path {dest}: {destinations[key]} and {relative}")
         destinations[key] = relative
 
+        raw_text = path.read_text(encoding="utf-8")
+        masked_text, nt_blocks = extract_nt_blocks(raw_text)
+
         rule = template.copy()
-        if dest != relative:
+        if dest != relative or nt_blocks:
             staged = Path(".crowdin-ci") / dest
             (root / staged.parent).mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(path, root / staged)
+            (root / staged).write_text(masked_text, encoding="utf-8")
             rule["source"] = "/" + staged.as_posix()
-            rule["dest"] = "/" + dest.as_posix()
+            if dest != relative:
+                rule["dest"] = "/" + dest.as_posix()
         else:
             rule["source"] = "/" + relative.as_posix()
+        if nt_blocks:
+            print(f"Masked {len(nt_blocks)} [!NT]/crowdin:ignore block(s) in {relative}")
         local = relative.relative_to("wiki/zh-cn")
         rule["translation"] = template["translation"].replace("**/%original_file_name%", local.as_posix())
         rules.append(rule)

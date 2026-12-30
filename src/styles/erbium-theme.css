@@ -497,6 +497,188 @@
   }
 }
 
+/* Wide screens: modern sticky right-hand Table of Contents; hide current page's inline TOC in left sidebar */
+@media (min-width: 80rem) {
+  [data-has-toc] .right-sidebar-container {
+    display: block !important;
+    order: 2;
+    flex: 0 0 15.5rem;
+    width: 15.5rem !important;
+    border-inline-start: 0 !important;
+    background: transparent !important;
+  }
+
+  [data-has-toc] .right-sidebar {
+    position: fixed;
+    top: 0;
+    inset-inline-end: 0;
+    width: 15.5rem !important;
+    height: 100vh;
+    padding-top: var(--sl-nav-height);
+    border-inline-start: 0 !important;
+    background: transparent !important;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  [data-has-toc] .right-sidebar-panel {
+    padding: 1.5rem 1.25rem 2rem 0.5rem !important;
+  }
+
+  [data-has-toc] .right-sidebar-panel > .sl-container {
+    max-width: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+
+  [data-has-sidebar][data-has-toc] .main-pane {
+    order: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+    width: calc(100% - 15.5rem) !important;
+  }
+
+  /* Avoid duplicating current page's sections on both sides */
+  [data-has-toc] .erbium-doc-node.is-current > [data-doc-toc],
+  [data-has-toc] .erbium-doc-node.is-current > .erbium-doc-row > [data-doc-toggle],
+  [data-has-toc] .erbium-group.is-current-group > .erbium-collapse > .erbium-collapse-inner > .erbium-group-toc {
+    display: none !important;
+  }
+}
+
+/* Modern Right-Rail TOC Styling */
+.erbium-rtoc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--sl-color-gray-3);
+}
+
+.erbium-rtoc-head {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding-inline-start: 0.85rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--sl-color-white);
+  opacity: 0.9;
+}
+
+.erbium-rtoc-track {
+  position: relative;
+  border-inline-start: 1px solid var(--sl-color-hairline);
+}
+
+.erbium-rtoc-indicator {
+  position: absolute;
+  top: 0;
+  inset-inline-start: -1px;
+  width: 2px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--sl-color-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
+  opacity: 0;
+  transform: translateY(0);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+  pointer-events: none;
+}
+
+.erbium-rtoc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.erbium-rtoc-item {
+  margin: 0;
+}
+
+.erbium-rtoc-link {
+  display: block;
+  padding: 0.28rem 0.4rem 0.28rem 0.85rem;
+  border-radius: 6px;
+  color: var(--sl-color-gray-3);
+  text-decoration: none;
+  font-weight: 450;
+  overflow-wrap: anywhere;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.erbium-rtoc-link[data-depth='3'] {
+  padding-inline-start: 1.5rem;
+  font-size: 0.775rem;
+  color: var(--sl-color-gray-3);
+  opacity: 0.88;
+}
+
+.erbium-rtoc-link[data-depth='4'] {
+  padding-inline-start: 2.15rem;
+  font-size: 0.74rem;
+  opacity: 0.78;
+}
+
+.erbium-rtoc-link:hover {
+  color: var(--sl-color-white);
+  background: color-mix(in srgb, var(--sl-color-accent) 7%, transparent);
+  opacity: 1;
+}
+
+.erbium-rtoc-link.is-active {
+  color: var(--sl-color-accent);
+  font-weight: 600;
+  opacity: 1;
+}
+
+.erbium-rtoc-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-start;
+  margin-top: 0.35rem;
+  padding: 0.3rem 0.55rem 0.3rem 0.85rem;
+  border: 0;
+  border-top: 1px solid var(--sl-color-hairline);
+  padding-top: 0.75rem;
+  width: 100%;
+  background: transparent;
+  color: var(--sl-color-gray-3);
+  font: inherit;
+  font-size: 0.76rem;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease, color 150ms ease;
+}
+
+.erbium-rtoc-top.is-visible {
+  opacity: 0.85;
+  pointer-events: auto;
+}
+
+.erbium-rtoc-top:hover {
+  color: var(--sl-color-accent);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erbium-rtoc-indicator,
+  .erbium-rtoc-link,
+  .erbium-rtoc-top {
+    transition: none;
+  }
+}
+
 .content-panel {
   padding-block: 1.25rem;
 }

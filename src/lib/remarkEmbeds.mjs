@@ -1105,6 +1105,7 @@ function parseFencedLabel(node) {
   const token = bracketMatch[1];
   const upper = token.toUpperCase();
   if (upper === 'SVG') return { kind: 'SVG' };
+  if (upper === 'NT') return { kind: 'NT' };
   if (upper === 'THEME_LIGHT') return { kind: 'THEME_LIGHT' };
   if (upper === 'THEME_DARK') return { kind: 'THEME_DARK' };
   const langMatch = token.match(/^LANGUAGE_([a-zA-Z0-9_-]+)$/i);
@@ -1214,7 +1215,7 @@ async function matchFencedCondSequence(children, startIdx, currentFilePath, visi
     open.type !== 'thematicBreak' ||
     (openChar && openChar !== '_') ||
     !label ||
-    (label.kind !== 'THEME_LIGHT' && label.kind !== 'THEME_DARK' && label.kind !== 'LANGUAGE')
+    (label.kind !== 'NT' && label.kind !== 'THEME_LIGHT' && label.kind !== 'THEME_DARK' && label.kind !== 'LANGUAGE')
   ) {
     return null;
   }
@@ -1247,6 +1248,21 @@ async function matchFencedCondSequence(children, startIdx, currentFilePath, visi
       }
       continue;
     }
+    if (cur.type === 'html' && typeof cur.value === 'string') {
+      const hLines = cur.value.split(/\r?\n/);
+      if (hLines.length >= 2 && /^[ \t]*-{3,}[ \t]*$/.test(hLines[hLines.length - 1])) {
+        if (nest === 1) {
+          closeIdx = j;
+          const trimmedHtml = hLines.slice(0, -1).join('\n').trimEnd();
+          if (trimmedHtml) {
+            setextTailNodes = [{ type: 'html', value: trimmedHtml }];
+          }
+          break;
+        }
+        nest--;
+        continue;
+      }
+    }
     if (isSetextDashClosing(cur, source)) {
       if (nest === 1) {
         closeIdx = j;
@@ -1269,6 +1285,13 @@ async function matchFencedCondSequence(children, startIdx, currentFilePath, visi
   }
 
   await transformEmbedsInNode({ children: bodyNodes }, currentFilePath, visited, depth, seenIds, currentHeadingDepth, source);
+
+  if (label.kind === 'NT') {
+    return {
+      consumeCount: closeIdx - startIdx + 1,
+      nodes: bodyNodes,
+    };
+  }
 
   const hProperties =
     label.kind === 'THEME_LIGHT'
@@ -1351,7 +1374,17 @@ async function transformEmbedsInNode(node, currentFilePath, visited, depth, seen
       source,
     );
     if (fencedCond) {
-      node.children.splice(i, fencedCond.consumeCount, fencedCond.node);
+      if (Array.isArray(fencedCond.nodes)) {
+        for (const n of fencedCond.nodes) {
+          if (n?.type === 'heading' && typeof n.depth === 'number') {
+            currentHeadingDepth = n.depth;
+          }
+        }
+        node.children.splice(i, fencedCond.consumeCount, ...fencedCond.nodes);
+        i += fencedCond.nodes.length - 1;
+      } else {
+        node.children.splice(i, fencedCond.consumeCount, fencedCond.node);
+      }
       continue;
     }
 

@@ -17,24 +17,17 @@ description: 了解 Erbium 键位管理模组、支持版本、下载方式、�
 
 ## Erbium 适合我吗？
 
-**先不着急**下定义，先问你 **6** 个问题。勾选你遇到过的情况吧
+**先不着急**下定义，先问你 几个问题。勾选你遇到过的情况吧
 
-<form id="erbium-quiz">
-<label><input type="checkbox" value="用可视化键盘找空闲键，按名称或分类搜索操作，还能筛出冲突的绑定"> 你是不是经常玩大型整合包？每次开局都得看半天按键，游戏还没玩上呢，眼睛先看花了</label>
-<label><input type="checkbox" value="在 Erbium 里集中查找和调整受支持的模组按键，少跑几个设置界面"> MaLiLib、REI、EMI、IPN 的按键设置各是各的，你是不是连怎么打开它们都得背一遍快捷键？</label>
-<label><input type="checkbox" value="把偶尔用一次的操作绑到双击或长按上，给常用动作腾出位置"> 有些原版操作平时用不上，真要用时又得有个键。你是不是也想给它们找个不占地方的绑法？</label>
-<label><input type="checkbox" value="试试组合键、轮盘和鼠标滚轮，把更多操作放在手边"> 你用的是小尺寸键盘，按键根本不够用，想绑组合键、给按键加个轮盘，甚至把鼠标滚轮也用上？</label>
-<label><input type="checkbox" value="给创造和生存各建一份档案，切换时整套键位一起换"> 你想给创造服和生存服各留一套键位，换服时直接切换档案吗？</label>
-<label><input type="checkbox" value="换个主题，挑一套喜欢的图标，再看看不同的界面装饰"> 你看腻了原版的按键绑定界面，想换换口味吗？</label>
-<button type="submit">看看我的结果</button>
-<div role="status"></div>
-</form>
-<style>
-#erbium-quiz label{display:flex;align-items:flex-start;gap:.55rem;line-height:1.55;cursor:pointer}#erbium-quiz input{appearance:none;flex:none;width:14px;height:14px;margin:calc(.775em - 7px) 0 0;border:1px solid var(--sl-color-gray-3);background:var(--sl-color-bg);cursor:pointer}#erbium-quiz input:checked{background:var(--sl-color-accent);box-shadow:inset 0 0 0 2px var(--sl-color-bg)}#erbium-quiz input:focus-visible,#erbium-quiz label:hover input{border-color:var(--sl-color-accent)}#erbium-quiz input:focus-visible{outline:2px solid var(--sl-color-accent);outline-offset:2px}#erbium-quiz button{margin-top:.5rem;padding:.35rem .9rem;border:1px solid var(--sl-color-accent);border-radius:.55rem;color:var(--sl-color-accent-high);background:var(--sl-color-accent-low);font:inherit;font-size:.9rem;cursor:pointer}@media(forced-colors:active){#erbium-quiz input{appearance:auto}}
-</style>
-<script>
-(()=>{const f=document.getElementById('erbium-quiz'),r=f.querySelector('[role=status]');f.addEventListener('change',()=>r.replaceChildren());f.addEventListener('submit',e=>{e.preventDefault();const s=[...f.querySelectorAll('input:checked')];if(!s.length){r.textContent='这六种情况都没遇到？感兴趣的话或许可以再看看？';return}const ul=document.createElement('ul');s.forEach(b=>{const li=document.createElement('li');li.textContent=b.value;ul.append(li)});r.replaceChildren(`你选了 ${s.length} 项，可以试试这些功能。`,ul)})})();
-</script>
+> [!MD]
+>
+> [=](refs-01/洱铃小测验.md)
+> 
+> ---
+> 
+> link: false
+> 
+> copy: false
 
 ## Erbium 支持哪些版本？
 
@@ -52,6 +45,10 @@ description: 了解 Erbium 键位管理模组、支持版本、下载方式、�
 - [**CurseForge**](https://www.curseforge.com/minecraft/mc-mods/erbium-ukm): 中国大陆访问速度一般，更新速度一般
 - [**MC百科**](https://www.mcmod.cn/download/33800.html): 中国大陆访问速度最快，仅发布重要更新
 
+不仅如此我们还有通过 GitHub 代理接口搭建的下载站
+
+- [**Erbium Download**](https://er.zct-studio.cn/download)
+
 ## 怎么为 Erbium 的发展出一份力？
 
 ### 如何支持 Erbium？
@@ -62,12 +59,12 @@ description: 了解 Erbium 键位管理模组、支持版本、下载方式、�
 >
 > 平台创作激励达到可捐赠门槛后，相关收入将**通过平台全额捐赠给慈善机构**
 
-如果 Erbium 对你有帮助，欢迎通过以下方式支持项目：
+如果 Erbium 对你有帮助，_欢迎通过以下方式支持项目_：
 
-- 在 [GitHub](https://github.com/ZCT-Studio/erbium) 上点亮 Star
-- 将 Erbium 分享给有需要的玩家或整合包作者
-- 提交 [Issue](https://github.com/ZCT-Studio/erbium/issues)，反馈问题或提出建议
-- 提交 Pull Request，参与代码、文档、翻译或兼容性数据的完善
+- 在 [GitHub](https://github.com/ZCT-Studio/erbium) 上**点亮 Star**
+- 将 Erbium **分享**给有需要的玩家或整合包作者
+- 提交 [Issue](https://github.com/ZCT-Studio/erbium/issues)，**反馈问题或提出建议**
+- **提交 Pull Request，参与代码、文档、翻译或兼容性数据的完善**
 
 **你的使用、反馈与贡献，就是对 Erbium 最大的支持！**
 
@@ -90,34 +87,25 @@ description: 了解 Erbium 键位管理模组、支持版本、下载方式、�
 
 ### 为什么反馈需要截图或者日志
 
-> [!MD]
-> 
-> [这张图是代码画的，只有29.99KIB不到，喜欢就拿走吧](refs-00/提问的时候没有日志也没有截图，我唯一能做的就是帮你算一卦.md)
-> 
-> ---
-> 
-> copy: true
-
-<div id="erbium-fortune"><button type="button">算上一卦</button><span role="status"></span></div>
-<style>
-#erbium-fortune{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem}#erbium-fortune button{padding:.35rem .85rem;border:1px solid var(--sl-color-accent);border-radius:4px;background:var(--sl-color-accent-low);color:var(--sl-color-accent-high);font:inherit;font-size:.9rem;cursor:pointer}#erbium-fortune button:hover{box-shadow:inset 0 0 0 1px var(--sl-color-accent)}#erbium-fortune button:active{transform:translateY(1px)}#erbium-fortune button:focus-visible{outline:2px solid var(--sl-color-accent);outline-offset:2px}#erbium-fortune [role=status]{margin:0;color:var(--sl-color-accent-high)}
-</style>
-<script>
-(()=>{const l=[
-'嗯...启动器挡了运势，卸载即可',
-'今天你和这个游戏实例犯冲，建议睡个觉看看',
-'卦象显示，你的电脑今天想放个假，不想干活',
-'你这个面相，今日必有桃花...桃花在哪？你面前这个红叉就是',
-'Erbium 娘不想理你，分了吧，这是命中注定',
-'算出来了，和...Minecraft 八字不合，导致冲突...'
-],p=document.getElementById('erbium-fortune'),r=p.querySelector('[role=status]');let prev=-1;p.querySelector('button').onclick=()=>{let i=Math.floor(Math.random()*(l.length-(prev<0?0:1)));if(prev>=0&&i>=prev)i++;r.textContent=l[prev=i]}})();
-</script>
-
 > Troubleshooting any problem without the error log is like driving with your eyes closed.
 >
 > 在没有错误日志的情况下诊断任何问题无异于闭眼开车。
 >
 > **—— [Apache HTTP Server Documentation](https://httpd.apache.org/docs/2.4/getting-started.html#logs)**
+
+> [!MD]
+> 
+> [这张图是代码画的，只有29.99KIB不到，喜欢就拿走吧](refs-01/提问的时候没有日志也没有截图，我唯一能做的就是帮你算一卦.md)
+> 
+> ---
+> 
+> copy: true
+> 
+> click: true
+
+> [!MD]
+>
+> [=](refs-01/洱铃大师算卦.md)
 
 ### 想一起完善这份文档？
 

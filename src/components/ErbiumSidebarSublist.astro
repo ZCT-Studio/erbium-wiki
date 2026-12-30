@@ -116,7 +116,7 @@ function hasCurrent(entries: SidebarEntry[]): boolean {
       }
 
       const groupHasCurrent = Boolean(entry.isCurrent) || hasCurrent(entry.entries);
-      const groupOpen = groupHasCurrent || !entry.collapsed;
+      const groupOpen = groupHasCurrent;
       const groupSections = entry.isCurrent
         ? currentTocItems.length > 0
           ? currentTocItems

@@ -21,6 +21,11 @@ export default defineConfig({
     starlight({
       disable404Route: true,
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 4 },
+      expressiveCode: {
+        defaultProps: {
+          frame: 'code',
+        },
+      },
       title: 'Erbium Wiki',
       description: 'Erbium 官方文档 · Official Documentation for Erbium',
       pagefind: false,
@@ -72,7 +77,7 @@ export default defineConfig({
         Sidebar: './src/components/ErbiumSidebar.astro',
         PageTitle: './src/components/ErbiumPageTitle.astro',
         FallbackContentNotice: './src/components/ErbiumFallbackNotice.astro',
-        TableOfContents: './src/components/EmptyToc.astro',
+        TableOfContents: './src/components/ErbiumRightToc.astro',
         MobileTableOfContents: './src/components/EmptyToc.astro',
       },
       routeMiddleware: './src/routeData.ts',
