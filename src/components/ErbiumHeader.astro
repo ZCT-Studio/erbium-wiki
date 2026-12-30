@@ -141,6 +141,7 @@ const labels = isEn
     toast.append(item);
     window.setTimeout(() => item.remove(), 2500);
   }
+  (window as unknown as { erbiumShowCopyToast?: (message: string) => void }).erbiumShowCopyToast = showCopyToast;
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     if (!(event.target instanceof HTMLElement) || !event.target.matches('.erbium-inline-copy')) return;

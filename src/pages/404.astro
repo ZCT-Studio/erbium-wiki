@@ -1,0 +1,671 @@
+---
+import ErinPeek from '../components/ErinPeek.astro';
+import { getCommitHash, getBuildTimeIso, formatLocalizedDateTime } from '../lib/buildInfo';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const commitHash = getCommitHash();
+const buildTimeIso = getBuildTimeIso();
+const buildTimeText = formatLocalizedDateTime(buildTimeIso, 'zh-CN');
+---
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>404 · 页面未绑定 · Erbium Wiki</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#f8edf3" />
+    <link rel="icon" type="image/svg+xml" href={`${base}/proprietary/erbium_embed.svg`} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline>
+      (() => {
+        const tm = document.cookie.match(/(?:^|; )erbium_theme=([^;]+)/);
+        const tc = tm ? decodeURIComponent(tm[1]) : null;
+        if (tc === 'dark' || tc === 'light') localStorage.setItem('starlight-theme', tc);
+        else if (tc === 'auto') localStorage.removeItem('starlight-theme');
+        const stored = localStorage.getItem('starlight-theme');
+        const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+        document.documentElement.setAttribute('data-theme', stored === 'light' || stored === 'dark' ? stored : prefersLight ? 'light' : 'dark');
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand-wrap">
+          <a href={`${base}/zh-cn/`} class="brand" id="nf-brand-link">
+            <img class="brand-icon" src={`${base}/proprietary/erbium_embed.svg`} alt="Erbium" width="26" height="26" />
+            <span class="brand-name">Erbium <span style="color:var(--accent);font-weight:700">Wiki</span></span>
+          </a>
+          <a
+            href={`https://github.com/ZCT-Studio/erbium-wiki/commit/${commitHash}`}
+            target="_blank"
+            rel="noreferrer"
+            class="commit-pill"
+          >
+            #{commitHash}
+          </a>
+        </div>
+
+        <div class="header-actions">
+          <div class="segmented" role="group" aria-label="Language">
+            <button type="button" class="seg-btn active" data-nf-lang="zh-cn">中</button>
+            <button type="button" class="seg-btn" data-nf-lang="en-us">EN</button>
+          </div>
+          <button
+            type="button"
+            class="theme-btn"
+            id="theme-toggle"
+            data-mode="auto"
+            aria-label="切换主题"
+          >
+            <span class="theme-dot"></span>
+            <span class="theme-label" id="theme-label">跟随系统</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="nf-main">
+      <section class="nf-stage">
+        <div class="nf-code" aria-label="404">
+          <span class="nf-digit" aria-hidden="true">4</span>
+          <span class="nf-hole-wrap">
+            <!-- Layer 1: Cozy round bedroom wall + fluffy pillow (clipped inside 0 circle) -->
+            <span class="nf-bed-back" aria-hidden="true">
+              <svg viewBox="0 0 180 180" class="nf-bed-svg">
+                <path
+                  d="M12 66 C34 52 68 48 90 48 C112 48 146 52 168 66 C174 88 172 114 164 134 H16 C8 114 6 88 12 66 Z"
+                  class="nf-pillow"
+                />
+                <path
+                  d="M20 73 C40 60 69 57 90 57 C111 57 140 60 160 73"
+                  fill="none"
+                  class="nf-pillow-shade"
+                />
+                <circle cx="40" cy="34" r="3" fill="#ffadc9" opacity="0.8" />
+                <circle cx="142" cy="38" r="2.5" fill="#ffadc9" opacity="0.7" />
+              </svg>
+            </span>
+
+            <!-- Layer 2: Erin sitting in bed (above pillow, ahoge allowed above top rim!) -->
+            <ErinPeek lang="zh" variant="hole" initialMood="thinking" />
+
+            <!-- Layer 3: Fluffy folded quilt tucked inside bottom of the 0 circle (lowered so Erin's full eyes show!) -->
+            <span class="nf-bed-quilt" aria-hidden="true">
+              <svg viewBox="0 0 180 180" class="nf-bed-svg">
+                <defs>
+                  <linearGradient id="nfQuiltGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" class="nf-q-s1" />
+                    <stop offset="100%" class="nf-q-s2" />
+                  </linearGradient>
+                </defs>
+                <path d="M0 130 C42 117 138 117 180 130 V180 H0 Z" fill="url(#nfQuiltGrad)" />
+                <g class="nf-quilt-lines" fill="none" stroke-width="2.2" stroke-linecap="round">
+                  <path d="M28 132 L52 178 M64 126 L90 178 M104 126 L128 178 M142 132 L162 170" />
+                  <path d="M152 132 L126 178 M116 126 L88 178 M76 126 L52 178 M38 132 L18 170" />
+                </g>
+                <path
+                  d="M0 130 C42 116 138 116 180 130 C178 140 171 144 163 142 C128 132 52 132 17 142 C9 144 2 140 0 130 Z"
+                  class="nf-quilt-cuff"
+                />
+              </svg>
+            </span>
+
+            <!-- Layer 4: Outer 0 frame ring -->
+            <span class="nf-hole-ring" aria-hidden="true"></span>
+
+            <!-- Layer 5: Two tiny paws gripping the folded quilt cuff! -->
+            <span class="nf-bed-paws" id="nf-bed-paws" aria-hidden="true">
+              <svg viewBox="0 0 180 180" class="nf-bed-svg">
+                <g class="nf-paw">
+                  <path d="M40 126 C40 116 48 114 56 116 C61 117.5 63 122 62 127 C56 131 46 131 40 126 Z" />
+                  <path d="M48 120.5 V125 M54 120 L54.5 124.5" class="nf-paw-line" />
+                </g>
+                <g class="nf-paw">
+                  <path d="M140 126 C140 116 132 114 124 116 C119 117.5 117 122 118 127 C124 131 134 131 140 126 Z" />
+                  <path d="M132 120.5 V125 M126 120 L125.5 124.5" class="nf-paw-line" />
+                </g>
+              </svg>
+            </span>
+          </span>
+          <span class="nf-digit" aria-hidden="true">4</span>
+        </div>
+
+        <h1 class="nf-title" id="nf-title">这个页面好像「未绑定」……</h1>
+        <p class="nf-desc" id="nf-desc">链接可能已失效，或者被谁把按键改走了。</p>
+        <p class="nf-path" id="nf-path"></p>
+
+        <div class="nf-actions">
+          <a href={`${base}/zh-cn/`} class="nf-btn nf-btn-primary" id="nf-home">返回首页</a>
+          <a href="https://er.zct-studio.cn/zh-cn/download/" class="nf-btn nf-btn-secondary" id="nf-dl">主站下载</a>
+          <a href="https://issues.er.zct-studio.cn/zh-cn/" class="nf-btn nf-btn-secondary" id="nf-wiki">Erbium Issues</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-left">
+          <span>
+            <a href="https://github.com/ZCT-Studio/erbium" target="_blank" rel="noreferrer">Erbium</a> ·{' '}
+            <a href="https://github.com/ZCT-Studio" target="_blank" rel="noreferrer">ZCT Studio</a> ·{' '}
+            <a href="https://github.com/ZCT-Studio/erbium/blob/main/LICENSE.md" target="_blank" rel="noreferrer">MPL-2.0</a>
+          </span>
+        </div>
+        <div class="footer-right">
+          <span>
+            <span id="nf-built-prefix">构建于 </span>
+            <time datetime={buildTimeIso} data-local-time={buildTimeIso}>{buildTimeText}</time>
+          </span>
+        </div>
+      </div>
+    </footer>
+
+    <script is:inline define:vars={{ base }}>
+      (() => {
+        const COPY = {
+          'zh-cn': {
+            htmlLang: 'zh-CN',
+            docTitle: '404 · 页面未绑定 · Erbium Wiki',
+            title: '这个页面好像「未绑定」……',
+            desc: '链接可能已失效，或者被谁把按键改走了。',
+            home: '返回首页',
+            homeHref: `${base}/zh-cn/`,
+            dl: '下载中心',
+            dlHref: `${base}/zh-cn/download/`,
+            wiki: 'Wiki 文档',
+            wikiHref: 'https://wiki.er.zct-studio.cn/zh-cn/',
+            builtPrefix: '构建于 ',
+            themeAuto: '跟随系统',
+            themeDark: 'Erbium 深色',
+            themeLight: 'Er₂O₃ 浅色',
+            erinCfg: {
+              lines: [
+                '真不是我把页面藏起来的！',
+                '这个链接好像真的「未绑定」…',
+                '是不是被哪个模组吃掉了？',
+                '试试点下面按钮回家吧～',
+                '呜……呆毛都找不到路啦！',
+              ],
+              flee: '那我先钻进被窝里躲起来啦！',
+              sneeze: '啊啾！被子再拉高一点…',
+              wake: '呜哇！我、我没睡着！',
+              scratch: '奇怪，页面跑哪儿去了呢…',
+              initialMood: 'thinking',
+            },
+          },
+          'en-us': {
+            htmlLang: 'en',
+            docTitle: '404 · Unbound Page · Erbium Wiki',
+            title: 'This page appears to be unbound…',
+            desc: 'The link may be broken, or something else took its keybinding.',
+            home: 'Back Home',
+            homeHref: `${base}/en-us/`,
+            dl: 'Download',
+            dlHref: `${base}/en-us/download/`,
+            wiki: 'Wiki Docs',
+            wikiHref: 'https://wiki.er.zct-studio.cn/en-us/',
+            builtPrefix: 'Built on ',
+            themeAuto: 'System',
+            themeDark: 'Erbium Dark',
+            themeLight: 'Er₂O₃ Light',
+            erinCfg: {
+              lines: [
+                "I didn't hide the page, I swear!",
+                'This key seems truly unbound…',
+                'Did a mod eat this route?',
+                'Try clicking Back Home below!',
+                'Eep! My ahoge is just a question mark today!',
+              ],
+              flee: 'Okay, hiding under the blanket!',
+              sneeze: 'Achoo! Pull the blanket up…',
+              wake: "Eep! I wasn't sleeping!",
+              scratch: 'Where did that page go…',
+              initialMood: 'thinking',
+            },
+          },
+        };
+
+        function readCookie(name) {
+          const m = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]+)`));
+          return m ? decodeURIComponent(m[1]) : null;
+        }
+        function writeCookie(name, value) {
+          const host = window.location.hostname;
+          const isProd = host === 'er.zct-studio.cn' || host.endsWith('.er.zct-studio.cn');
+          const domain = isProd ? '; Domain=.er.zct-studio.cn; Secure' : '';
+          document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=31536000; SameSite=Lax${domain}`;
+        }
+
+        const pathEl = document.getElementById('nf-path');
+        if (pathEl) pathEl.textContent = window.location.pathname;
+
+        const saved = readCookie('erbium_lang') || localStorage.getItem('erbium_lang');
+        let activeLang = 'zh-cn';
+        if (saved === 'en-us' || saved === 'zh-cn') {
+          activeLang = saved;
+        } else {
+          const langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+          const primary = String(langs[0] || '').toLowerCase();
+          activeLang = primary === 'zh' || primary.startsWith('zh-') ? 'zh-cn' : 'en-us';
+        }
+
+        function updateThemeLabel() {
+          const mode = document.getElementById('theme-toggle')?.getAttribute('data-mode') || 'auto';
+          const c = COPY[activeLang];
+          const label = document.getElementById('theme-label');
+          if (label) {
+            label.textContent = mode === 'dark' ? c.themeDark : mode === 'light' ? c.themeLight : c.themeAuto;
+          }
+        }
+
+        function applyLang(langKey) {
+          activeLang = langKey;
+          const c = COPY[langKey];
+          document.documentElement.lang = c.htmlLang;
+          document.title = c.docTitle;
+          document.getElementById('nf-title').textContent = c.title;
+          document.getElementById('nf-desc').textContent = c.desc;
+          const homeEl = document.getElementById('nf-home');
+          homeEl.textContent = c.home;
+          homeEl.setAttribute('href', c.homeHref);
+          document.getElementById('nf-brand-link').setAttribute('href', c.homeHref);
+          const dlEl = document.getElementById('nf-dl');
+          dlEl.textContent = c.dl;
+          dlEl.setAttribute('href', c.dlHref);
+          const wikiEl = document.getElementById('nf-wiki');
+          wikiEl.textContent = c.wiki;
+          wikiEl.setAttribute('href', c.wikiHref);
+          document.getElementById('nf-built-prefix').textContent = c.builtPrefix;
+
+          const erin = document.querySelector('[data-erin-peek]');
+          if (erin) erin.setAttribute('data-cfg', JSON.stringify(c.erinCfg));
+
+          document.querySelectorAll('[data-nf-lang]').forEach((b) => {
+            b.classList.toggle('active', b.getAttribute('data-nf-lang') === langKey);
+          });
+
+          const timeEl = document.querySelector('time[data-local-time]');
+          if (timeEl) {
+            const d = new Date(timeEl.getAttribute('data-local-time'));
+            if (!Number.isNaN(d.getTime())) {
+              timeEl.textContent = new Intl.DateTimeFormat(langKey === 'en-us' ? 'en' : 'zh-CN', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              }).format(d);
+            }
+          }
+          updateThemeLabel();
+        }
+
+        document.querySelectorAll('[data-nf-lang]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const next = btn.getAttribute('data-nf-lang');
+            if (next !== 'zh-cn' && next !== 'en-us') return;
+            writeCookie('erbium_lang', next);
+            localStorage.setItem('erbium_lang', next);
+            applyLang(next);
+          });
+        });
+
+        const toggleBtn = document.getElementById('theme-toggle');
+        const media = window.matchMedia('(prefers-color-scheme: light)');
+        function getThemeMode() {
+          const raw = readCookie('erbium_theme') ?? localStorage.getItem('starlight-theme');
+          return raw === 'dark' || raw === 'light' ? raw : 'auto';
+        }
+        function applyTheme(mode) {
+          const resolved = mode === 'auto' ? (media.matches ? 'light' : 'dark') : mode;
+          document.documentElement.setAttribute('data-theme', resolved);
+          toggleBtn?.setAttribute('data-mode', mode);
+          updateThemeLabel();
+        }
+        toggleBtn?.addEventListener('click', () => {
+          const cur = getThemeMode();
+          const next = cur === 'auto' ? 'dark' : cur === 'dark' ? 'light' : 'auto';
+          writeCookie('erbium_theme', next);
+          if (next === 'auto') localStorage.removeItem('starlight-theme');
+          else localStorage.setItem('starlight-theme', next);
+          applyTheme(next);
+        });
+        media.addEventListener('change', () => {
+          if (getThemeMode() === 'auto') applyTheme('auto');
+        });
+
+        applyTheme(getThemeMode());
+        applyLang(activeLang);
+
+        // Hide the gripping paws softly when Erin hides under the blanket after 7 clicks!
+        const erinEl = document.querySelector('[data-erin-peek]');
+        const pawsEl = document.getElementById('nf-bed-paws');
+        if (erinEl && pawsEl) {
+          const syncPaws = () => {
+            const st = erinEl.getAttribute('data-erin-state');
+            pawsEl.classList.toggle('is-hidden', st === 'flee' || st === 'gone' || st === 'hidden');
+          };
+          syncPaws();
+          new MutationObserver(syncPaws).observe(erinEl, { attributes: true, attributeFilter: ['data-erin-state'] });
+        }
+      })();
+    </script>
+
+    <style>
+      :root,
+      [data-theme='dark'] {
+        --bg: #160f15;
+        --bg-sidebar: #140d14;
+        --bg-surface: #221620;
+        --bg-surface-hover: #2d1d2b;
+        --bg-active: #54334a;
+        --ink: #ffedf5;
+        --muted: #d3a4ba;
+        --dim: #a67d93;
+        --accent: #ffadc9;
+        --accent-ink: #1a0d16;
+        --border: rgba(101, 68, 88, 0.56);
+        --border-strong: #9b637e;
+        --header-bg: rgba(22, 15, 21, 0.86);
+        --hole-bg: radial-gradient(circle at 50% 38%, #542442 0%, #271321 72%, #180a14 100%);
+        --hole-rim: #ffadc9;
+        --pillow: #fce7f0;
+        --pillow-shade: #e4b3c8;
+        --quilt-s1: #d96999;
+        --quilt-s2: #a84572;
+        --quilt-line: rgba(242, 155, 192, 0.48);
+        --quilt-cuff: #fff1f7;
+      }
+
+      [data-theme='light'] {
+        --bg: #f8edf3;
+        --bg-sidebar: #f3dce8;
+        --bg-surface: #fbf3f7;
+        --bg-surface-hover: #f3dce8;
+        --bg-active: #eed3e2;
+        --ink: #492b3c;
+        --muted: #7f526c;
+        --dim: #9b718a;
+        --accent: #c83d7b;
+        --accent-ink: #fff8fc;
+        --border: rgba(207, 165, 190, 0.72);
+        --border-strong: #c83d7b;
+        --header-bg: rgba(248, 237, 243, 0.88);
+        --hole-bg: radial-gradient(circle at 50% 38%, #fff5fa 0%, #f6d8e6 78%, #ecc3d7 100%);
+        --hole-rim: #c83d7b;
+        --pillow: #fffbfd;
+        --pillow-shade: #f2d3e1;
+        --quilt-s1: #ff9bc3;
+        --quilt-s2: #e474a2;
+        --quilt-line: rgba(255, 210, 229, 0.56);
+        --quilt-cuff: #fff9fc;
+      }
+
+      :root {
+        --font-sans: 'Plus Jakarta Sans', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        min-height: 100%;
+        background-color: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      body { display: flex; flex-direction: column; min-height: 100dvh; }
+      a { color: inherit; text-decoration: none; }
+      button { font-family: inherit; color: inherit; cursor: pointer; }
+
+      .site-header {
+        height: 64px;
+        background-color: var(--header-bg);
+        border-bottom: 1px solid var(--border);
+        backdrop-filter: blur(14px);
+      }
+      .header-inner {
+        height: 100%;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .brand-wrap, .header-actions { display: inline-flex; align-items: center; gap: 10px; }
+      .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; font-size: 1.15rem; letter-spacing: -0.025em; }
+      .brand-icon { width: 26px; height: 26px; display: block; }
+      .commit-pill { font-size: 0.72rem; font-weight: 600; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--muted); }
+      .segmented { display: inline-flex; height: 34px; padding: 2px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-surface); }
+      .seg-btn { border: none; background: transparent; padding: 0 10px; border-radius: 4px; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+      .seg-btn.active { background: var(--bg-active); color: var(--ink); }
+      .theme-btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-surface); font-size: 0.82rem; font-weight: 500; white-space: nowrap; }
+      .theme-btn:hover { border-color: var(--border-strong); background: var(--bg-surface-hover); }
+      .theme-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+      .theme-btn[data-mode='auto'] .theme-dot { background: linear-gradient(135deg, var(--accent) 50%, var(--dim) 50%); }
+
+      /* Center 404 Stage */
+      .nf-main {
+        flex: 1 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 56px 24px 48px;
+      }
+
+      .nf-stage {
+        max-width: 680px;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+
+      .nf-code {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(8px, 2vw, 18px);
+        margin-bottom: 18px;
+      }
+
+      .nf-digit {
+        font-size: clamp(5.5rem, 17vw, 10.2rem);
+        font-weight: 800;
+        line-height: 0.9;
+        letter-spacing: -0.04em;
+        color: var(--ink);
+        user-select: none;
+      }
+
+      /* The '0' cozy round bed hosting Erin under a fluffy quilt! */
+      .nf-hole-wrap {
+        position: relative;
+        width: clamp(122px, 28vw, 174px);
+        height: clamp(122px, 28vw, 174px);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .nf-bed-back {
+        position: absolute;
+        inset: 4px;
+        border-radius: 50%;
+        background: var(--hole-bg);
+        overflow: hidden;
+        z-index: 1;
+      }
+
+      .nf-bed-quilt {
+        position: absolute;
+        inset: 4px;
+        border-radius: 50%;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .nf-bed-paws {
+        position: absolute;
+        inset: 4px;
+        pointer-events: none;
+        z-index: 6;
+        opacity: 1;
+        transform: translateY(0);
+        transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .nf-bed-paws.is-hidden {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      .nf-bed-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .nf-pillow {
+        fill: var(--pillow);
+        stroke: #4d273c;
+        stroke-width: 3;
+        stroke-linejoin: round;
+      }
+
+      .nf-pillow-shade {
+        stroke: var(--pillow-shade);
+        stroke-width: 4;
+        stroke-linecap: round;
+      }
+
+      .nf-q-s1 { stop-color: var(--quilt-s1); }
+      .nf-q-s2 { stop-color: var(--quilt-s2); }
+
+      .nf-quilt-lines {
+        stroke: var(--quilt-line);
+      }
+
+      .nf-quilt-cuff {
+        fill: var(--quilt-cuff);
+        stroke: #4d273c;
+        stroke-width: 3;
+        stroke-linejoin: round;
+      }
+
+      .nf-paw path {
+        fill: #fff3f7;
+        stroke: #4d273c;
+        stroke-width: 2.6;
+        stroke-linejoin: round;
+      }
+
+      .nf-paw .nf-paw-line {
+        fill: none;
+        stroke: #e4a9be;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+      }
+
+      .nf-hole-ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: clamp(8px, 1.8vw, 13px) solid var(--hole-rim);
+        box-shadow:
+          inset 0 8px 18px rgba(0, 0, 0, 0.22),
+          0 10px 30px color-mix(in srgb, var(--accent) 26%, transparent);
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      .nf-title {
+        margin: 8px 0 8px;
+        font-size: clamp(1.5rem, 3.6vw, 2.15rem);
+        font-weight: 800;
+        letter-spacing: -0.025em;
+      }
+
+      .nf-desc {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.98rem;
+      }
+
+      .nf-path {
+        margin: 12px 0 26px;
+        padding: 3px 12px;
+        border-radius: 6px;
+        border: 1px dashed var(--border-strong);
+        background-color: var(--bg-surface);
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        color: var(--accent);
+        max-width: 100%;
+        overflow-wrap: anywhere;
+      }
+
+      .nf-actions {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+      }
+
+      .nf-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 40px;
+        padding: 0 20px;
+        border-radius: 9px;
+        font-size: 0.9rem;
+        font-weight: 700;
+        transition: border-color 0.16s ease, background-color 0.16s ease, filter 0.16s ease;
+      }
+      .nf-btn-primary { background-color: var(--accent); color: var(--accent-ink); border: 1px solid transparent; }
+      .nf-btn-primary:hover { filter: brightness(1.06); }
+      .nf-btn-secondary { background-color: var(--bg-surface); color: var(--ink); border: 1px solid var(--border); }
+      .nf-btn-secondary:hover { border-color: var(--border-strong); background-color: var(--bg-surface-hover); color: var(--accent); }
+
+      .site-footer {
+        border-top: 1px solid var(--border);
+        background-color: var(--bg-sidebar);
+        padding: 15px 24px;
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+      .footer-inner {
+        max-width: 1060px;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 24px;
+      }
+      .footer-left a:hover { color: var(--accent); }
+
+      @media (max-width: 640px) {
+        .header-inner { padding: 0 14px; }
+        .brand-name, .commit-pill, .theme-label { display: none; }
+        .nf-main { padding: 36px 16px 32px; }
+      }
+    </style>
+  </body>
+</html>

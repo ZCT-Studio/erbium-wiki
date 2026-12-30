@@ -136,14 +136,18 @@ const copiedLabel = isEn ? 'Copied' : '已复制';
     }
     if (!md) return;
     const ok = await writeTextToClipboard(md);
-    if (!ok) return;
+    const showToast = (window as unknown as { erbiumShowCopyToast?: (msg: string) => void }).erbiumShowCopyToast;
+    const english = document.documentElement.lang.startsWith('en');
+    if (!ok) {
+      showToast?.(english ? 'Copy failed' : '复制失败');
+      return;
+    }
     copyBtn.classList.add('is-copied');
-    if (copyLabelEl) copyLabelEl.textContent = copyBtn.dataset.copiedLabel ?? 'Copied';
+    showToast?.(copyBtn.dataset.copiedLabel ?? (english ? 'Copied' : '已复制'));
     window.clearTimeout(copyResetTimer);
     copyResetTimer = window.setTimeout(() => {
       copyBtn.classList.remove('is-copied');
-      if (copyLabelEl) copyLabelEl.textContent = copyBtn.dataset.copyLabel ?? 'Copy Markdown';
-    }, 1800);
+    }, 1500);
   });
 
   /* 2. Selection-to-Markdown on Copy inside .sl-markdown-content */

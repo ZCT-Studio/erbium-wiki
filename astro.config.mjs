@@ -19,6 +19,7 @@ export default defineConfig({
     wikiImages,
     embedFragments,
     starlight({
+      disable404Route: true,
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 4 },
       title: 'Erbium Wiki',
       description: 'Erbium 官方文档 · Official Documentation for Erbium',

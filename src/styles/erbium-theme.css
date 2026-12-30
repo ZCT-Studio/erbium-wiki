@@ -563,16 +563,9 @@
 }
 
 .erbium-copy-md-btn.is-copied {
-  border-color: var(--sl-color-accent);
-  color: var(--sl-color-accent);
-}
-
-.erbium-copy-md-btn.is-copied .icon-copy {
-  display: none;
-}
-
-.erbium-copy-md-btn.is-copied .icon-check {
-  display: inline-block;
+  border-color: var(--erbium-border-strong);
+  background-color: var(--erbium-active);
+  color: var(--sl-color-accent-high);
 }
 
 h1#_top {
@@ -973,15 +966,12 @@ h1#_top {
 
 .erbium-embed-copy .erbium-check-ico {
   display: none;
-  color: #57d693;
 }
 
-.erbium-embed-copy.is-copied .erbium-copy-ico {
-  display: none;
-}
-
-.erbium-embed-copy.is-copied .erbium-check-ico {
-  display: inline-flex;
+.erbium-embed-copy.is-copied {
+  color: var(--sl-color-accent-high);
+  border-color: var(--erbium-border-strong);
+  background-color: var(--erbium-active);
 }
 
 .erbium-embed-body {
@@ -1012,9 +1002,8 @@ h1#_top {
   justify-content: center;
   min-height: 2.5rem;
   padding: 1rem 1.15rem;
-  overflow: hidden;
+  overflow: clip;
   touch-action: pan-x pan-y;
-  overscroll-behavior: contain;
 }
 
 .erbium-embed-svg-stage:focus-visible {
@@ -1038,13 +1027,15 @@ h1#_top {
   width: 100%;
   max-width: 100%;
   color: var(--sl-color-white);
-  transform-origin: center center;
-  will-change: transform;
 }
 
 .erbium-embed-svg-canvas > svg {
   display: block;
   max-width: 100%;
+}
+
+.erbium-embed-svg-stage.is-zoomed .erbium-embed-svg-canvas > svg {
+  flex-shrink: 0;
 }
 
 .erbium-svg-zoom-badge {

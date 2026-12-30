@@ -377,20 +377,17 @@ const crowdinTranslateHref = isEn
         }
         const text = rawTpl?.content.textContent ?? '';
         if (!text) return;
+        const showToast = (window as unknown as { erbiumShowCopyToast?: (msg: string) => void }).erbiumShowCopyToast;
+        const english = document.documentElement.lang.startsWith('en');
         try {
           await navigator.clipboard.writeText(text);
           copyBtn.classList.add('is-copied');
-          const copiedLabel = copyBtn.dataset.copiedLabel || 'Copied';
-          const copyLabel = copyBtn.dataset.copyLabel || 'Copy';
-          copyBtn.setAttribute('title', copiedLabel);
-          copyBtn.setAttribute('aria-label', copiedLabel);
+          showToast?.(copyBtn.dataset.copiedLabel || (english ? 'Copied' : '已复制'));
           window.setTimeout(() => {
             copyBtn.classList.remove('is-copied');
-            copyBtn.setAttribute('title', copyLabel);
-            copyBtn.setAttribute('aria-label', copyLabel);
           }, 1500);
         } catch {
-          // Ignore clipboard errors in restricted contexts
+          showToast?.(english ? 'Copy failed' : '复制失败');
         }
       }
     });
@@ -439,25 +436,58 @@ const crowdinTranslateHref = isEn
     if (stage.dataset.svgZoomBound === 'true') return;
     stage.dataset.svgZoomBound = 'true';
     const canvas = stage.querySelector<HTMLElement>('.erbium-embed-svg-canvas');
+    const svg = canvas?.querySelector<SVGSVGElement>('svg') ?? null;
     const badge = stage.querySelector<HTMLButtonElement>('.erbium-svg-zoom-badge');
-    if (!canvas) return;
+    if (!canvas || !svg) return;
+
+    const origSvgStyle = {
+      width: svg.style.width,
+      height: svg.style.height,
+      maxWidth: svg.style.maxWidth,
+      flexShrink: svg.style.flexShrink,
+    };
 
     let scale = 1;
     let panX = 0;
     let panY = 0;
+    let baseW = 0;
+    let baseH = 0;
+    let baseStageH = 0;
     const MIN_SCALE = 1;
     const MAX_SCALE = 8;
+
+    const captureBaseMetrics = () => {
+      const svgRect = svg.getBoundingClientRect();
+      const stageRect = stage.getBoundingClientRect();
+      baseW = svgRect.width;
+      baseH = svgRect.height;
+      baseStageH = stageRect.height;
+    };
 
     const applyTransform = () => {
       if (scale <= 1.01) {
         scale = 1;
         panX = 0;
         panY = 0;
+        baseW = 0;
+        baseH = 0;
+        baseStageH = 0;
         canvas.style.transform = '';
+        stage.style.height = '';
+        svg.style.width = origSvgStyle.width;
+        svg.style.height = origSvgStyle.height;
+        svg.style.maxWidth = origSvgStyle.maxWidth;
+        svg.style.flexShrink = origSvgStyle.flexShrink;
         stage.classList.remove('is-zoomed', 'is-panning');
         if (badge) badge.hidden = true;
       } else {
-        canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+        // Resize actual SVG box so the browser re-rasterizes crisp vector paths instead of stretching a 1x GPU bitmap
+        if (baseStageH > 0) stage.style.height = `${baseStageH}px`;
+        svg.style.maxWidth = 'none';
+        svg.style.flexShrink = '0';
+        if (baseW > 0) svg.style.width = `${baseW * scale}px`;
+        if (baseH > 0) svg.style.height = `${baseH * scale}px`;
+        canvas.style.transform = `translate(${panX}px, ${panY}px)`;
         stage.classList.add('is-zoomed');
         if (badge) {
           badge.hidden = false;
@@ -469,6 +499,9 @@ const crowdinTranslateHref = isEn
     const zoomAt = (nextScale: number, clientX: number, clientY: number) => {
       const clamped = Math.min(MAX_SCALE, Math.max(MIN_SCALE, nextScale));
       if (clamped === scale) return;
+      if (scale <= 1.01 && clamped > 1.01) {
+        captureBaseMetrics();
+      }
       const rect = stage.getBoundingClientRect();
       const ox = clientX - (rect.left + rect.width / 2);
       const oy = clientY - (rect.top + rect.height / 2);
@@ -496,15 +529,17 @@ const crowdinTranslateHref = isEn
       resetZoom();
     });
 
-    // Trackpad pinch-to-zoom & Ctrl/Cmd+Wheel
+    // Trackpad pinch-to-zoom & Ctrl/Cmd+Wheel (fine, smooth increments)
     stage.addEventListener(
       'wheel',
       (e) => {
         if (!e.ctrlKey && !e.metaKey) return;
         e.preventDefault();
         e.stopPropagation();
-        const delta = Math.max(-120, Math.min(120, e.deltaY));
-        const factor = Math.exp(-delta * 0.01);
+        const rawDelta =
+          e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
+        const delta = Math.max(-100, Math.min(100, rawDelta));
+        const factor = Math.exp(-delta * 0.0014);
         zoomAt(scale * factor, e.clientX, e.clientY);
       },
       { passive: false },

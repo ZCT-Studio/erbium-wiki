@@ -1,0 +1,594 @@
+---
+interface Props {
+  lang: 'zh' | 'en';
+  variant?: 'rift' | 'hole';
+  initialMood?: 'default' | 'thinking';
+}
+
+const { lang, variant = 'rift', initialMood = 'default' } = Astro.props;
+const isEn = lang === 'en';
+const isHole = variant === 'hole';
+
+const cfg = {
+  lines: isHole
+    ? isEn
+      ? [
+          "I didn't hide the page, I swear!",
+          'This key seems truly unbound…',
+          'Did a mod eat this route?',
+          'Try clicking Back Home below!',
+          'Eep! My ahoge is just a question mark today!',
+        ]
+      : [
+          '真不是我把页面藏起来的！',
+          '这个链接好像真的「未绑定」…',
+          '是不是被哪个模组吃掉了？',
+          '试试点下面按钮回家吧～',
+          '呜……呆毛都找不到路啦！',
+        ]
+    : isEn
+      ? [
+          "I'm NOT a key!!",
+          "Hey! My ahoge isn't the Enter key!",
+          "Stop clicking me, I'm not a keycap!",
+          "Careful, you're causing a key conflict!",
+          'Go bind an actual key, not me!',
+          'Eep! I was just peeking…',
+        ]
+      : [
+          '我不是按键啊！！！',
+          '别、别戳我呆毛！它不是回车键！',
+          '都说了不是键帽啦——',
+          '再点要报冲突了哦！',
+          '喂！你绑定的按键在那边啦！',
+          '呜……我只是路过偷看一下……',
+        ],
+  flee: isHole
+    ? isEn
+      ? 'Okay, hiding under the blanket!'
+      : '那我先钻进被窝里躲起来啦！'
+    : isEn
+      ? "Hmph! I'm outta here!"
+      : '呜哇不跟你们玩了！',
+  sneeze: isHole
+    ? isEn
+      ? 'Achoo! Pull the blanket up…'
+      : '啊啾！被子再拉高一点…'
+    : isEn
+      ? 'Achoo! Chilly…'
+      : '啊啾！晚上有点凉…',
+  wake: isEn ? "Eep! I wasn't sleeping!" : '呜哇！我、我没睡着！',
+  scratch: isHole
+    ? isEn
+      ? 'Where did that page go…'
+      : '奇怪，页面跑哪儿去了呢…'
+    : isEn
+      ? 'Hmm… which key was it?'
+      : '唔…刚才想绑定哪个键来着…',
+  initialMood,
+};
+const ariaLabel = isEn ? 'Erin peeking' : '探头的洱铃 Erin';
+const titleLabel = isEn ? "Don't click!" : '别乱点哦！';
+---
+
+<span
+  class:list={['erin-peek', { 'is-hole': isHole }]}
+  data-erin-peek
+  data-erin-mood={initialMood}
+  data-erin-state="hidden"
+  data-cfg={JSON.stringify(cfg)}
+>
+  <button type="button" class="erin-btn" data-erin-btn aria-label={ariaLabel} title={titleLabel}>
+    <svg class="erin-svg" viewBox="0 0 256 172" aria-hidden="true"><defs><linearGradient id="eh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2ee"/><stop offset=".55" stop-color="#ffbcd7"/><stop offset="1" stop-color="#f28fb8"/></linearGradient><linearGradient id="eb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9b5d1"/><stop offset="1" stop-color="#cf6a98"/></linearGradient><linearGradient id="es" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff9fb"/><stop offset="1" stop-color="#fde3ec"/></linearGradient><linearGradient id="ei" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#582342"/><stop offset=".42" stop-color="#b63771"/><stop offset=".82" stop-color="#ff8fbe"/><stop offset="1" stop-color="#ffd9e8"/></linearGradient><radialGradient id="eg" cx="50%" cy="62%" r="48%"><stop offset="0" stop-color="#ff94c2" stop-opacity=".6"/><stop offset="1" stop-color="#ff94c2" stop-opacity="0"/></radialGradient><radialGradient id="ec" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff74ad" stop-opacity=".64"/><stop offset="1" stop-color="#ff74ad" stop-opacity="0"/></radialGradient><clipPath id="erc"><path d="M12 0H244V153Q190 158 128 156Q66 158 12 153Z"/></clipPath><clipPath id="efc"><path d="M68 120C68 80 95 62 128 62S188 80 188 120 164 176 128 176 68 155 68 120Z"/></clipPath><g id="ee"><ellipse cy="1" rx="16" ry="17" fill="#fff"/><g class="ep-pupil"><ellipse cy="1" rx="13.2" ry="15.2" fill="url(#ei)" stroke="#4d273c" stroke-width="1.5"/><ellipse cy=".5" rx="6.4" ry="8" fill="#3a162b"/><path d="M-8.5 8Q0 15 8.5 8Q0 11.6-8.5 8Z" fill="#ffe9f3" opacity=".92"/><circle cx="-4.6" cy="-5.2" r="4.6" fill="#fff"/><circle cx="5" cy="5.4" r="2.1" fill="#fff" opacity=".92"/></g><path d="M-18.5-6C-11.5-18 11.5-18 18.5-5" fill="none" stroke="#4d273c" stroke-width="5" stroke-linecap="round"/></g><path id="epw" d="M62 158C62 146 72 143 81 146C87 148 90 153 89 160C82 164 69 164 62 158Z"/><path id="ead" d="M128 45V31Q128 21 116 21H100M106 15L99 21 106 27"/><path id="eah" d="M128 45C130 30 124 16 110 16L96 12M103 7.5L94.5 11.5 99.5 19.5"/><path id="eat" d="M128 45V36C128 29 144 26 144 17C144 10 124 8 118 16L104 20M111 12.5L103 20.5 113.5 24"/><path id="eau" d="M128 45V13M120.5 21L128 12 135.5 21"/><path id="eas" d="M128 45C120 31 103 26 92 34L82 44M81.5 34L81 45 92 44.5"/><path id="eaw" d="M128 45C132 31 142 27 137 18C132 11 117 14 108 21M115 21.5L107 22 108.5 14"/></defs><g class="erin-rift-layer"><ellipse cx="128" cy="154" rx="108" ry="20" fill="url(#eg)"/><path class="erin-rift-cavity" d="M16 154C46 140 88 136 128 136S210 140 240 154C208 162 168 164 128 164S48 162 16 154Z"/></g><g clip-path="url(#erc)"><g class="erin-body-slide"><path d="M58 110C49 132 42 150 42 168H214C214 150 207 132 198 110C192 68 164 46 128 46S64 68 58 110Z" fill="url(#eb)" stroke="#4d273c" stroke-width="3.4" stroke-linejoin="round"/><path d="M69 130C59 128 57 143 68 148M187 130C197 128 199 143 188 148" fill="url(#es)" stroke="#4d273c" stroke-width="3" stroke-linecap="round"/><path d="M68 120C68 80 95 62 128 62S188 80 188 120 164 176 128 176 68 155 68 120Z" fill="url(#es)" stroke="#4d273c" stroke-width="3.4"/><path d="M66 100C88 116 106 119 128 114C150 119 168 116 190 100V58H66Z" fill="#d96b9b" opacity=".2" clip-path="url(#efc)"/><ellipse cx="83" cy="149" rx="13" ry="7" fill="url(#ec)"/><ellipse cx="173" cy="149" rx="13" ry="7" fill="url(#ec)"/><g class="ep-eyes"><use href="#ee" class="ep-eye-l" transform="translate(101 134)"/><use href="#ee" class="ep-eye-r" transform="translate(155 134)"/></g><g class="ep-eyes-happy" fill="none" stroke="#4d273c" stroke-width="4.8" stroke-linecap="round"><path d="M84 138Q101 118 117 138M139 138Q155 118 172 138"/></g><path class="ep-eye-wink-r" d="M139 136C144 124 164 124 170 135M170 135L175 131" fill="none" stroke="#4d273c" stroke-width="4.6" stroke-linecap="round"/><g class="ep-eyes-closed" fill="none" stroke="#4d273c" stroke-width="4.4" stroke-linecap="round"><path d="M84 136Q101 144 117 136M139 136Q155 144 172 136"/></g><g class="ep-eyes-sneeze" fill="none" stroke="#4d273c" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M86 128L112 135 88 142M170 128L144 135 168 142"/></g><path class="ep-tears" d="M86 144Q94 151 102 147.5Q108 152 115 144M141 144Q148 152 154 147.5Q162 151 170 144" fill="#9ad8ff" opacity=".88"/><path d="M56 112C54 66 84 42 128 42S202 66 200 112C200 132 197 148 195 164H181C180 144 182 126 178 110C173 101 168 97 164 104C160 109 156 111 154 100C149 93 143 97 138 105C132 112 126 112 123 100C119 93 113 96 108 105C103 111 98 109 95 99C91 93 85 97 81 107C76 122 76 144 75 164H61C59 148 56 132 56 112Z" fill="url(#eh)" stroke="#4d273c" stroke-width="3.4" stroke-linejoin="round"/><path d="M84 79C96 71 112 69 124 72M135 72C148 69 162 72 172 79" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".72"/><g class="ep-ahoge" stroke-linecap="round" stroke-linejoin="round"><g class="ep-m ep-m-default"><use href="#ead" class="ep-ao"/><use href="#ead" class="ep-ai"/></g><g class="ep-m ep-m-happy"><use href="#eah" class="ep-ao"/><use href="#eah" class="ep-ai"/><path d="M148 22L143 28M140 14L137 21" stroke="#ff95bf" stroke-width="2.6"/></g><g class="ep-m ep-m-thinking"><use href="#eat" class="ep-ao"/><use href="#eat" class="ep-ai"/></g><g class="ep-m ep-m-surprised"><use href="#eau" class="ep-ao"/><use href="#eau" class="ep-ai"/><path d="M111 22L117 28M145 22L139 28" stroke="#c83d7b" stroke-width="2.6"/></g><g class="ep-m ep-m-sad"><use href="#eas" class="ep-ao"/><use href="#eas" class="ep-ai"/></g><g class="ep-m ep-m-wink"><use href="#eaw" class="ep-ao"/><use href="#eaw" class="ep-ai"/></g><path d="M122 44C124 43 125.4 41 125.4 38H130.6C130.6 41 132 43 134 44V50H122Z" fill="#ffe2ee"/></g><g fill="none" stroke="#4d273c" stroke-width="2.5" stroke-linecap="round"><path class="ep-br ep-m-default" d="M89 111Q101 107 113 111M143 111Q155 107 167 111"/><path class="ep-br ep-m-happy" d="M89 108Q101 102 113 107M143 107Q155 102 167 108"/><path class="ep-br ep-m-thinking" d="M88 113Q100 114 113 111M144 108Q156 101 168 106"/><path class="ep-br ep-m-surprised" d="M89 103Q101 96 113 103M143 103Q155 96 167 103"/><path class="ep-br ep-m-sad" d="M88 115Q100 110 114 105M142 105Q156 110 168 115"/><path class="ep-br ep-m-wink" d="M89 110Q101 105 113 109M143 108Q155 102 167 107"/></g><path d="M159 78L185 94" stroke="#4d273c" stroke-width="5.2" stroke-linecap="round" opacity=".46"/><g transform="translate(158 51) rotate(18) scale(.205)"><path fill="#fdf4f9" stroke="#4d273c" stroke-width="15" stroke-linejoin="round" d="M26 12H161L183.2 35V160L161 181.2H92L73 161V82H22L11 66V34.5Z"/><path fill="#ffdeec" d="M11 34.5L26 12 41 41.5 22 82 11 66Z"/><path fill="#e582aa" d="M146 41.5L161 12 183.2 35V160L146 142.5Z"/><path fill="#f8b3cf" d="M73 161L93 153.5 146 142.5 183.2 160 161 181.2H92Z"/><path fill="#fa96be" stroke="#fff" stroke-width="4.5" stroke-linejoin="round" d="M127.2 69.7a5.6 5.6 0 0 1 11.2 0V108Q138.4 119.3 127 119.3H102L105.9 123.1A5 5 0 0 1 98.9 130.2L85.9 117.8Q82.6 114.3 85.9 110.8L98.9 98.3A5 5 0 0 1 105.9 105.4L102 109.2H123Q127.2 109.2 127.2 105Z"/></g></g></g><g class="erin-fx-zzz" font-family="'Plus Jakarta Sans',sans-serif" font-weight="800" fill="#ffadc9" stroke="#4d273c" stroke-width="2.5" paint-order="stroke"><text x="190" y="76" font-size="18">z</text><text x="206" y="56" font-size="22">Z</text><text x="224" y="34" font-size="25">z</text></g><g class="erin-fx-puff" fill="#eaf8ff" stroke="#7cbfe0" stroke-width="1.6"><circle cx="104" cy="145" r="4"/><circle cx="152" cy="145" r="4"/><circle cx="128" cy="142" r="5.5"/></g><g class="erin-rift-layer"><path d="M14 154C52 158 92 159 128 159S204 158 242 154" fill="none" stroke="#4d273c" stroke-width="3.2" stroke-linecap="round"/><path class="erin-rift-rim" d="M24 155C60 158 94 159 128 159S196 158 232 155" fill="none" stroke-width="1.4" stroke-linecap="round" opacity=".88"/></g><g class="erin-paws" fill="url(#es)" stroke="#4d273c" stroke-width="3" stroke-linejoin="round"><g class="erin-paw-l"><use href="#epw"/><path d="M71 151V157M78 150L79 156" stroke="#e4a9be" stroke-width="1.8" stroke-linecap="round" fill="none"/></g><g class="erin-paw-r" transform="translate(256 0) scale(-1 1)"><use href="#epw"/><path d="M71 151V157M78 150L79 156" stroke="#e4a9be" stroke-width="1.8" stroke-linecap="round" fill="none"/></g></g></svg>
+  </button>
+
+  <span class="erin-bubble" data-erin-bubble role="status" aria-live="polite"></span>
+</span>
+
+<script>
+  const ALT_MOODS = ['happy', 'thinking', 'surprised', 'sad', 'wink'] as const;
+  const SLEEP_IDLE_MS = 45000;
+
+  document.querySelectorAll<HTMLElement>('[data-erin-peek]').forEach((root) => {
+    const btn = root.querySelector<HTMLButtonElement>('[data-erin-btn]');
+    const bubble = root.querySelector<HTMLElement>('[data-erin-bubble]');
+    if (!btn || !bubble) return;
+
+    const cfg = JSON.parse(root.dataset.cfg || '{}') as {
+      lines: string[];
+      flee: string;
+      sneeze: string;
+      wake: string;
+      scratch: string;
+      initialMood?: string;
+    };
+    const baseMood = cfg.initialMood || 'default';
+    // In 404 hole/bed mode, hoist bubble outside the z-indexed ring container so it never gets occluded
+    if (root.classList.contains('is-hole') && root.parentElement) {
+      bubble.classList.add('is-hole-bubble');
+      root.parentElement.appendChild(bubble);
+    }
+    const getCfg = () => {
+      try {
+        return JSON.parse(root.dataset.cfg || '{}') as typeof cfg;
+      } catch {
+        return cfg;
+      }
+    };
+
+    let lastMood = '';
+    let lastLine = '';
+    let clickStreak = 0;
+    let gone = false;
+    let sleeping = false;
+    let busy = false;
+    let resetTimer = 0;
+    let streakTimer = 0;
+    let idleTimer = 0;
+    let blinkTimer = 0;
+    let sleepTimer = 0;
+
+    const pick = <T,>(arr: readonly T[], avoid: T): T => {
+      const pool = arr.length > 1 ? arr.filter((x) => x !== avoid) : arr;
+      return pool[Math.floor(Math.random() * pool.length)];
+    };
+
+    function showBubble(text: string, durationMs = 2500) {
+      bubble!.textContent = text;
+      root.classList.add('has-bubble');
+      bubble!.classList.add('is-visible');
+      window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        if (gone || sleeping) return;
+        root.classList.remove('has-bubble');
+        bubble!.classList.remove('is-visible');
+        root.dataset.erinMood = baseMood;
+        root.classList.remove('is-scratch', 'is-sneeze');
+        busy = false;
+      }, durationMs);
+    }
+
+    function playBounce() {
+      btn!.classList.remove('is-bounce');
+      void btn!.offsetWidth;
+      btn!.classList.add('is-bounce');
+    }
+
+    function isNightHour(): boolean {
+      const h = new Date().getHours();
+      return h >= 20 || h < 6;
+    }
+
+    function scheduleBlink() {
+      window.clearTimeout(blinkTimer);
+      blinkTimer = window.setTimeout(() => {
+        if (gone || sleeping || busy || root.dataset.erinState !== 'open') {
+          scheduleBlink();
+          return;
+        }
+        const doBlink = () => {
+          root.classList.add('is-blink');
+          window.setTimeout(() => root.classList.remove('is-blink'), 130);
+        };
+        doBlink();
+        if (Math.random() < 0.26) {
+          window.setTimeout(() => {
+            if (!gone && !sleeping && !busy) doBlink();
+          }, 230);
+        }
+        scheduleBlink();
+      }, 3000 + Math.random() * 3400);
+    }
+
+    function enterSleep() {
+      if (gone || sleeping || root.dataset.erinState !== 'open') return;
+      sleeping = true;
+      busy = false;
+      root.classList.remove('is-scratch', 'is-sneeze', 'is-blink', 'has-bubble');
+      bubble!.classList.remove('is-visible');
+      root.dataset.erinMood = 'sleep';
+    }
+
+    function resetSleepTimer() {
+      window.clearTimeout(sleepTimer);
+      sleepTimer = window.setTimeout(enterSleep, SLEEP_IDLE_MS);
+    }
+
+    function scheduleIdleAction() {
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        if (gone || sleeping || busy || root.dataset.erinState !== 'open') {
+          scheduleIdleAction();
+          return;
+        }
+        const r = Math.random();
+        // Sneeze is rare in daytime (~10%), much more likely at night (~30%)
+        const sneezeChance = isNightHour() ? 0.30 : 0.10;
+        const scratchChance = 0.24;
+
+        if (r < sneezeChance) {
+          busy = true;
+          root.dataset.erinMood = 'sneeze';
+          root.classList.add('is-sneeze');
+          showBubble(getCfg().sneeze, 2200);
+        } else if (r < sneezeChance + scratchChance) {
+          busy = true;
+          root.dataset.erinMood = 'thinking';
+          root.classList.add('is-scratch');
+          showBubble(getCfg().scratch, 2400);
+        }
+        scheduleIdleAction();
+      }, 9500 + Math.random() * 8000);
+    }
+
+    // Gentle entrance
+    window.setTimeout(() => {
+      if (gone) return;
+      root.dataset.erinState = 'open';
+      scheduleBlink();
+      scheduleIdleAction();
+      resetSleepTimer();
+    }, 480);
+
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (gone) return;
+
+      resetSleepTimer();
+      window.clearTimeout(streakTimer);
+      window.clearTimeout(resetTimer);
+      root.classList.remove('is-scratch', 'is-sneeze', 'is-blink');
+      busy = false;
+      playBounce();
+
+      if (sleeping) {
+        sleeping = false;
+        clickStreak = 1;
+        root.dataset.erinMood = 'surprised';
+        showBubble(getCfg().wake, 2400);
+        streakTimer = window.setTimeout(() => { if (!gone) clickStreak = 0; }, 3500);
+        return;
+      }
+
+      clickStreak += 1;
+      if (clickStreak >= 7) {
+        gone = true;
+        window.clearTimeout(idleTimer);
+        window.clearTimeout(blinkTimer);
+        window.clearTimeout(sleepTimer);
+        root.dataset.erinMood = 'sad';
+        bubble.textContent = getCfg().flee;
+        root.classList.add('has-bubble');
+        bubble.classList.add('is-visible');
+        btn.disabled = true;
+
+        window.setTimeout(() => {
+          root.classList.remove('has-bubble');
+          bubble.classList.remove('is-visible');
+          root.dataset.erinState = 'flee';
+        }, 680);
+        window.setTimeout(() => {
+          root.dataset.erinState = 'gone';
+        }, 1220);
+        return;
+      }
+
+      const nextMood = pick(ALT_MOODS, (lastMood || baseMood) as (typeof ALT_MOODS)[number]);
+      const nextLine = pick(getCfg().lines, lastLine);
+      lastMood = nextMood;
+      lastLine = nextLine;
+      root.dataset.erinMood = nextMood;
+      showBubble(nextLine, 2600);
+
+      streakTimer = window.setTimeout(() => { if (!gone) clickStreak = 0; }, 3500);
+    });
+  });
+</script>
+
+<style>
+  .erin-peek {
+    position: absolute;
+    left: 50%;
+    bottom: 92%;
+    transform: translateX(-50%);
+    width: 112px;
+    height: 75px;
+    z-index: 3;
+    pointer-events: none;
+    user-select: none;
+    line-height: 0;
+  }
+
+  .erin-btn {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+    transform-origin: 50% 90%;
+    display: block;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .erin-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
+  .erin-btn:disabled { pointer-events: none; }
+  .erin-svg { width: 100%; height: 100%; overflow: visible; display: block; }
+
+  /* Rift theme colors */
+  .erin-rift-cavity { fill: #2a1222; }
+  .erin-rift-rim { stroke: #f48bb6; }
+  :global([data-theme='dark']) .erin-rift-cavity { fill: #0d060b; }
+  :global([data-theme='dark']) .erin-rift-rim { stroke: #ffadc9; }
+
+  /* Shared ahoge stroke helper (halves SVG size!) */
+  .ep-ao { fill: none; stroke: #4d273c; stroke-width: 10.2; }
+  .ep-ai { fill: none; stroke: #ffe2ee; stroke-width: 5.2; }
+
+  /* Default visibility of mood layers */
+  .ep-m,
+  .ep-br,
+  .ep-eyes-happy,
+  .ep-eye-wink-r,
+  .ep-eyes-closed,
+  .ep-eyes-sneeze,
+  .ep-tears,
+  .erin-fx-zzz,
+  .erin-fx-puff { display: none; }
+
+  .erin-peek[data-erin-mood='default'] .ep-m-default,
+  .erin-peek[data-erin-mood='happy'] .ep-m-happy,
+  .erin-peek[data-erin-mood='thinking'] .ep-m-thinking,
+  .erin-peek[data-erin-mood='surprised'] .ep-m-surprised,
+  .erin-peek[data-erin-mood='sad'] .ep-m-sad,
+  .erin-peek[data-erin-mood='sleep'] .ep-m-sad,
+  .erin-peek[data-erin-mood='sneeze'] .ep-m-surprised,
+  .erin-peek[data-erin-mood='wink'] .ep-m-wink { display: inline; }
+
+  /* Eyes by mood */
+  .erin-peek[data-erin-mood='happy'] .ep-eyes,
+  .erin-peek[data-erin-mood='sleep'] .ep-eyes,
+  .erin-peek[data-erin-mood='sneeze'] .ep-eyes,
+  .erin-peek.is-blink .ep-eyes { display: none; }
+
+  .erin-peek[data-erin-mood='happy'] .ep-eyes-happy { display: inline; }
+  .erin-peek[data-erin-mood='sleep'] .ep-eyes-closed,
+  .erin-peek.is-blink .ep-eyes-closed { display: inline; }
+  .erin-peek[data-erin-mood='sneeze'] .ep-eyes-sneeze { display: inline; }
+  .erin-peek[data-erin-mood='wink'] .ep-eye-r { display: none; }
+  .erin-peek[data-erin-mood='wink'] .ep-eye-wink-r { display: inline; }
+  .erin-peek[data-erin-mood='sad'] .ep-tears { display: inline; }
+
+  /* Subtle pupil & scale shifts using single reused eye */
+  .erin-peek[data-erin-mood='thinking'] .ep-pupil { transform: translate(3px, -3px); }
+  .erin-peek[data-erin-mood='sad'] .ep-pupil { transform: translate(0, 1.5px); }
+  .erin-peek[data-erin-mood='wink'] .ep-pupil { transform: translate(1.5px, 0); }
+  .erin-peek[data-erin-mood='surprised'] .ep-pupil { transform: scale(0.92); }
+  .ep-pupil { transform-origin: 0 0; }
+
+  /* Idle FX */
+  .erin-peek[data-erin-mood='sleep'] .erin-fx-zzz {
+    display: inline;
+    animation: erin-zzz 2.6s ease-in-out infinite;
+  }
+  .erin-peek.is-sneeze .erin-fx-puff {
+    display: inline;
+    animation: erin-puff 0.9s ease-out forwards;
+  }
+
+  /* Rift open/close & Erin slide */
+  .erin-rift-layer {
+    transform-origin: 128px 154px;
+    transform: scaleX(0);
+    opacity: 0;
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+  }
+  .erin-body-slide {
+    transform: translateY(118px);
+    transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.14s;
+  }
+  .erin-paws {
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.25s ease 0.36s, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.34s;
+  }
+  .erin-peek[data-erin-state='open'] .erin-rift-layer { transform: scaleX(1); opacity: 1; }
+  .erin-peek[data-erin-state='open'] .erin-body-slide {
+    transform: translateY(0);
+    animation: erin-idle-bob 3.4s ease-in-out 0.7s infinite;
+  }
+  .erin-peek[data-erin-state='open'][data-erin-mood='sleep'] .erin-body-slide {
+    animation: erin-sleep-bob 4.4s ease-in-out infinite;
+  }
+  .erin-peek[data-erin-state='open'] .erin-paws { opacity: 1; transform: translateY(0); }
+
+  /* Scratch head idle animation: left paw lifts softly toward temple */
+  .erin-peek.is-scratch .erin-paw-l {
+    transform-origin: 76px 154px;
+    animation: erin-scratch-paw 1.6s ease-in-out;
+  }
+  .erin-peek.is-scratch .erin-body-slide {
+    animation: erin-scratch-head 1.6s ease-in-out;
+  }
+
+  /* Sneeze idle animation: quick inhale + achoo snap */
+  .erin-peek.is-sneeze .erin-body-slide {
+    transform-origin: 128px 154px;
+    animation: erin-sneeze 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .erin-peek[data-erin-state='flee'] .erin-paws { opacity: 0; transform: translateY(10px); transition: opacity 0.14s ease, transform 0.18s ease; }
+  .erin-peek[data-erin-state='flee'] .erin-body-slide { animation: none; transform: translateY(118px); transition: transform 0.26s cubic-bezier(0.55, 0, 1, 0.45) 0.04s; }
+  .erin-peek[data-erin-state='flee'] .erin-rift-layer { transform: scaleX(0); opacity: 0; transition: transform 0.22s ease-in 0.24s, opacity 0.18s ease 0.28s; }
+  .erin-peek[data-erin-state='gone'] { display: none; }
+  .erin-btn.is-bounce { animation: erin-boing 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+
+  @keyframes erin-idle-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2.4px); } }
+  @keyframes erin-sleep-bob { 0%, 100% { transform: translateY(8px); } 50% { transform: translateY(12.5px); } }
+  @keyframes erin-boing { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.07, 0.92); } 70% { transform: scale(0.97, 1.04); } }
+  @keyframes erin-scratch-paw {
+    0%, 100% { transform: translate(0, 0) rotate(0); }
+    20% { transform: translate(-8px, -38px) rotate(-22deg); }
+    40% { transform: translate(-6px, -32px) rotate(-14deg); }
+    60% { transform: translate(-8px, -40px) rotate(-24deg); }
+    80% { transform: translate(-5px, -34px) rotate(-14deg); }
+  }
+  @keyframes erin-scratch-head {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    30%, 70% { transform: translateY(2px) rotate(-3deg); }
+  }
+  @keyframes erin-sneeze {
+    0% { transform: translateY(0) scale(1); }
+    28% { transform: translateY(-6px) scale(0.97, 1.04); }
+    48% { transform: translateY(12px) scale(1.06, 0.92); }
+    68% { transform: translateY(-2px) scale(0.99, 1.01); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  @keyframes erin-zzz {
+    0% { opacity: 0; transform: translate(-4px, 10px); }
+    35%, 70% { opacity: 1; transform: translate(0, 0); }
+    100% { opacity: 0; transform: translate(6px, -12px); }
+  }
+  @keyframes erin-puff {
+    0% { opacity: 0; transform: translateY(4px) scale(0.5); }
+    30% { opacity: 0.92; transform: translateY(12px) scale(1); }
+    100% { opacity: 0; transform: translateY(20px) scale(1.25); }
+  }
+
+  /* Speech Bubble */
+  .erin-bubble {
+    position: absolute;
+    left: calc(100% - 4px);
+    top: 2px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1.5px solid var(--accent);
+    background-color: var(--bg-surface);
+    color: var(--ink);
+    box-shadow: 0 8px 22px rgba(40, 12, 30, 0.16);
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-6px, 4px) scale(0.9);
+    transform-origin: left center;
+    transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .erin-bubble::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    background-color: var(--bg-surface);
+    border-left: 1.5px solid var(--accent);
+    border-bottom: 1.5px solid var(--accent);
+    transform: translateY(-50%) rotate(45deg);
+  }
+  .erin-peek.has-bubble .erin-bubble { opacity: 1; transform: translate(0, 0) scale(1); }
+
+  /* Hole variant (cozy bed inside the 404 '0' ring!) */
+  .erin-peek.is-hole {
+    position: absolute;
+    left: 50%;
+    bottom: 29.5%;
+    transform: translateX(-50%);
+    width: 82%;
+    height: auto;
+    aspect-ratio: 256 / 172;
+    z-index: 3;
+  }
+
+  .erin-peek.is-hole .erin-btn {
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 85%;
+  }
+
+  .erin-peek.is-hole .erin-rift-layer,
+  .erin-peek.is-hole .erin-paws {
+    display: none;
+  }
+
+  .erin-peek.is-hole[data-erin-state='open'] .erin-body-slide {
+    transform: translateY(0);
+    animation: erin-idle-bob 3.4s ease-in-out 0.7s infinite;
+  }
+
+  .erin-peek.is-hole[data-erin-state='open'][data-erin-mood='sleep'] .erin-body-slide {
+    animation: erin-bed-sleep 4.4s ease-in-out infinite;
+  }
+
+  .erin-peek.is-hole[data-erin-state='flee'] .erin-body-slide {
+    animation: none;
+    transform: translateY(130px);
+    transition: transform 0.34s cubic-bezier(0.55, 0, 1, 0.45) 0.04s;
+  }
+
+  :global(.erin-bubble.is-hole-bubble) {
+    position: absolute;
+    left: 50%;
+    top: auto;
+    bottom: calc(100% + 14px);
+    z-index: 20;
+    transform: translate(-50%, 6px) scale(0.9);
+    transform-origin: bottom center;
+  }
+
+  :global(.erin-bubble.is-hole-bubble::before) {
+    left: 50%;
+    top: auto;
+    bottom: -5px;
+    border-left: none;
+    border-bottom: 1.5px solid var(--accent);
+    border-right: 1.5px solid var(--accent);
+    transform: translateX(-50%) rotate(45deg);
+  }
+
+  :global(.erin-bubble.is-hole-bubble.is-visible) {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  @keyframes erin-bed-sleep {
+    0%, 100% { transform: translateY(10px); }
+    50% { transform: translateY(16px); }
+  }
+
+  @media (max-width: 768px) {
+    .erin-peek { width: 76px; height: 51px; bottom: 94%; }
+    .erin-bubble {
+      left: 50%;
+      top: auto;
+      bottom: calc(100% + 6px);
+      font-size: 0.72rem;
+      padding: 5px 10px;
+      transform: translate(-50%, 6px) scale(0.9);
+      transform-origin: bottom center;
+    }
+    .erin-bubble::before {
+      left: 50%;
+      top: auto;
+      bottom: -5px;
+      border-left: none;
+      border-bottom: 1.5px solid var(--accent);
+      border-right: 1.5px solid var(--accent);
+      transform: translateX(-50%) rotate(45deg);
+    }
+    .erin-peek.has-bubble .erin-bubble { transform: translate(-50%, 0) scale(1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .erin-rift-layer, .erin-body-slide, .erin-paws, .erin-bubble {
+      transition-duration: 0.01ms !important;
+      animation: none !important;
+    }
+  }
+</style>
