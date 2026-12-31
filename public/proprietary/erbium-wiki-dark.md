@@ -4,8 +4,8 @@ ___
 ```svg
 <!--
   Erbium Wiki Light Theme Logo
-  Copyright (c) 2026 WJiangzhi
-  Copyright (c) 2026 ZCT Studio
+  Copyright (c) 2026-2027 WJiangzhi
+  Copyright (c) 2026-2027 ZCT Studio
   All Rights Reserved.
 -->
 <svg xmlns="http://www.w3.org/2000/svg"
@@ -27,8 +27,8 @@ ___
                 <dc:format>image/svg+xml</dc:format>
 
                 <dc:rights>
-                    Copyright (c) 2026 WJiangzhi.
-                    Copyright (c) 2026 ZCT Studio.
+                    Copyright (c) 2026-2027 WJiangzhi.
+                    Copyright (c) 2026-2027 ZCT Studio.
                     All Rights Reserved.
                 </dc:rights>
 
