@@ -107,7 +107,8 @@ jobs:
           KNOWN_HOSTS_FILE="$(mktemp)"
           trap 'rm -f "$KEY_FILE" "$KNOWN_HOSTS_FILE"' EXIT
 
-          install -m 600 <(printf '%s\n' "$MAIN_SERVER_SSH_KEY") "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+          printf '%s\n' "$MAIN_SERVER_SSH_KEY" | tr -d '\r' > "$KEY_FILE"
           if [ -n "${MAIN_SERVER_KNOWN_HOSTS:-}" ]; then
             printf '%s\n' "$MAIN_SERVER_KNOWN_HOSTS" > "$KNOWN_HOSTS_FILE"
             SSH_OPTS=(-i "$KEY_FILE" -p "$MAIN_SERVER_PORT" -o BatchMode=yes -o UserKnownHostsFile="$KNOWN_HOSTS_FILE" -o StrictHostKeyChecking=yes -o ConnectTimeout=15)
