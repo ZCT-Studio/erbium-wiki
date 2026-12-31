@@ -1,0 +1,184 @@
+name: Deploy Erbium-Wiki to Production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://wiki.er.zct-studio.cn
+  SITE_DIR: /opt/1panel/www/sites/wiki.er.zct-studio.cn
+  KEEP_RELEASES: '5'
+
+jobs:
+  build:
+    name: Build Static Wiki
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install CJK font for OG card rendering
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Astro + Starlight Wiki
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CROWDIN_TOKEN: ${{ secrets.CROWDIN_TOKEN }}
+          CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID || vars.CROWDIN_PROJECT_ID }}
+        run: npm run build
+
+      - name: Verify build output
+        run: |
+          set -euo pipefail
+          test -s dist/index.html
+          test -s dist/404.html
+          test -s dist/search-index.json
+          echo "Build size: $(du -sh dist | cut -f1)"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-erbium-wiki
+          path: ./dist
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    name: Atomic Release to Server
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://wiki.er.zct-studio.cn
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-erbium-wiki
+          path: ./dist
+
+      - name: Deploy release atomically via rsync
+        id: release
+        env:
+          MAIN_SERVER_HOST: ${{ secrets.MAIN_SERVER_HOST }}
+          MAIN_SERVER_USER: ${{ secrets.MAIN_SERVER_USER }}
+          MAIN_SERVER_PORT: ${{ secrets.MAIN_SERVER_PORT || '22' }}
+          MAIN_SERVER_SSH_KEY: ${{ secrets.MAIN_SERVER_SSH_KEY }}
+          MAIN_SERVER_KNOWN_HOSTS: ${{ secrets.MAIN_SERVER_KNOWN_HOSTS }}
+          REL_ID: ${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          for name in MAIN_SERVER_HOST MAIN_SERVER_USER MAIN_SERVER_SSH_KEY; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing required secret: $name"
+              exit 1
+            fi
+          done
+
+          REL_ID="$(printf '%s' "$REL_ID" | cut -c1-48)"
+          if ! [[ "$REL_ID" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::Invalid release ID: $REL_ID"
+            exit 1
+          fi
+
+          KEY_FILE="$(mktemp)"
+          KNOWN_HOSTS_FILE="$(mktemp)"
+          trap 'rm -f "$KEY_FILE" "$KNOWN_HOSTS_FILE"' EXIT
+
+          install -m 600 <(printf '%s\n' "$MAIN_SERVER_SSH_KEY") "$KEY_FILE"
+          if [ -n "${MAIN_SERVER_KNOWN_HOSTS:-}" ]; then
+            printf '%s\n' "$MAIN_SERVER_KNOWN_HOSTS" > "$KNOWN_HOSTS_FILE"
+            SSH_OPTS=(-i "$KEY_FILE" -p "$MAIN_SERVER_PORT" -o BatchMode=yes -o UserKnownHostsFile="$KNOWN_HOSTS_FILE" -o StrictHostKeyChecking=yes -o ConnectTimeout=15)
+          else
+            echo "::warning::MAIN_SERVER_KNOWN_HOSTS secret is not set; falling back to StrictHostKeyChecking=accept-new."
+            SSH_OPTS=(-i "$KEY_FILE" -p "$MAIN_SERVER_PORT" -o BatchMode=yes -o UserKnownHostsFile="$KNOWN_HOSTS_FILE" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
+          fi
+
+          REMOTE="${MAIN_SERVER_USER}@${MAIN_SERVER_HOST}"
+          REL_DIR="${SITE_DIR}/releases/${REL_ID}"
+          RSYNC_SSH="ssh $(printf '%q ' "${SSH_OPTS[@]}")"
+
+          echo "Uploading release ${REL_ID} to ${REMOTE}:${REL_DIR}"
+          ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$REL_DIR'"
+          rsync -az --delete --delay-updates -e "$RSYNC_SSH" ./dist/ "${REMOTE}:${REL_DIR}/"
+
+          echo "Verifying remote release and switching symlink atomically"
+          PREV_RELEASE="$(ssh "${SSH_OPTS[@]}" "$REMOTE" "
+            set -euo pipefail
+            test -s '$REL_DIR/index.html'
+            test -s '$REL_DIR/404.html'
+            prev=\$(readlink '$SITE_DIR/current' 2>/dev/null || true)
+            ln -sfn 'releases/$REL_ID' '$SITE_DIR/.current.tmp'
+            mv -Tf '$SITE_DIR/.current.tmp' '$SITE_DIR/current'
+            active=\$(readlink -f '$SITE_DIR/current')
+            keep='$KEEP_RELEASES'
+            if [[ \"\$keep\" =~ ^[0-9]+$ ]] && [ \"\$keep\" -ge 1 ]; then
+              ls -1dt '$SITE_DIR/releases/'* 2>/dev/null | tail -n +\$((keep + 1)) | while IFS= read -r dir; do
+                if [ -n \"\$dir\" ] && [ \"\$(readlink -f \"\$dir\")\" != \"\$active\" ]; then
+                  rm -rf -- \"\$dir\"
+                fi
+              done
+            fi
+            printf '%s\n' \"\$prev\"
+          ")"
+
+          echo "release_id=$REL_ID" >> "$GITHUB_OUTPUT"
+          echo "prev_release=$PREV_RELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke check live endpoint
+        env:
+          MAIN_SERVER_HOST: ${{ secrets.MAIN_SERVER_HOST }}
+        run: |
+          set -euo pipefail
+          HOST="${SITE_URL#https://}"
+          if [[ "$MAIN_SERVER_HOST" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 --resolve "${HOST}:443:${MAIN_SERVER_HOST}" "$SITE_URL/" || echo '000')"
+          else
+            CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "$SITE_URL/" || echo '000')"
+          fi
+          echo "HTTPS smoke check returned HTTP $CODE"
+          if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 400 ]; then
+            echo "Smoke check passed."
+          else
+            echo "::warning::Smoke check returned HTTP $CODE (expected 2xx/3xx; check DNS/Caddy TLS if this is the first deployment)."
+          fi
+
+      - name: Write deployment summary
+        if: always()
+        env:
+          RELEASE_ID: ${{ steps.release.outputs.release_id }}
+          PREV_RELEASE: ${{ steps.release.outputs.prev_release }}
+        run: |
+          {
+            echo "### Production Deployment Summary"
+            echo ""
+            echo "- **Site**: ${SITE_URL}"
+            echo "- **Release ID**: \`${RELEASE_ID:-N/A}\`"
+            echo "- **Commit**: \`${GITHUB_SHA::7}\`"
+            echo "- **Remote Dir**: \`${SITE_DIR}/current\`"
+            if [ -n "${PREV_RELEASE:-}" ]; then
+              echo "- **Rollback**: \`ln -sfn '${PREV_RELEASE}' '${SITE_DIR}/.current.tmp' && mv -Tf '${SITE_DIR}/.current.tmp' '${SITE_DIR}/current'\`"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
