@@ -1,0 +1,140 @@
+---
+// Runtime helper active ONLY on mirror domains (`er-gl.zct-studio.cn` / `*.er-gl.zct-studio.cn`):
+// 1. Resolves ONLY explicit `data-domain-*` (`${domain}`) placeholders to `er-gl.zct-studio.cn`.
+// 2. If page load was slow (> 2500ms) and the China-optimized main site responds quickly (< 800ms),
+//    shows a subtle non-blocking bottom-right banner preserving the exact path/query/hash.
+---
+
+<script is:inline>
+  (() => {
+    const host = (location.hostname || '').toLowerCase();
+    const isMirror = host === 'er-gl.zct-studio.cn' || host.endsWith('.er-gl.zct-studio.cn');
+
+    const applyDomainLinks = (scope = document) => {
+      if (!isMirror || !scope || !scope.querySelectorAll) return;
+      const targetDomain = 'er-gl.zct-studio.cn';
+      const mappings = [
+        ['data-domain-href', 'href'],
+        ['data-domain-src', 'src'],
+        ['data-domain-embed-src', 'data-embed-src'],
+        ['data-domain-embed-href', 'data-embed-href'],
+        ['data-domain-action', 'action'],
+        ['data-domain-formaction', 'formaction'],
+        ['data-domain-poster', 'poster'],
+      ];
+      for (const [tplAttr, realAttr] of mappings) {
+        scope.querySelectorAll(`[${tplAttr}]`).forEach((el) => {
+          const tpl = el.getAttribute(tplAttr);
+          if (!tpl) return;
+          const resolved = tpl.replace(/(?:\$|%24)(?:\{|%7B)domain(?:\}|%7D)/gi, targetDomain);
+          el.setAttribute(realAttr, resolved);
+        });
+      }
+    };
+
+    window.erbiumApplyDomainLinks = applyDomainLinks;
+    if (!isMirror) return;
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => applyDomainLinks(document), { once: true });
+    } else {
+      applyDomainLinks(document);
+    }
+
+    // Never show speed suggestion inside an iframe (e.g. embedded download-card)
+    if (window.self !== window.top) return;
+
+    const DISMISS_KEY = 'erbium_mirror_tip_until';
+    const DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
+    const SLOW_THRESHOLD_MS = 2500;
+    const PROBE_FAST_MS = 800;
+    const PROBE_TIMEOUT_MS = 1500;
+
+    try {
+      const until = Number(localStorage.getItem(DISMISS_KEY) || 0);
+      if (until > Date.now()) return;
+    } catch {}
+
+    const showBanner = () => {
+      if (document.getElementById('erbium-mirror-tip')) return;
+      const lang = (document.documentElement.lang || '').toLowerCase();
+      const isEn = lang.startsWith('en') || location.pathname.startsWith('/en-us');
+      const mainHost = host.replace(/(^|\.)er-gl\.zct-studio\.cn$/, '$1er.zct-studio.cn');
+      const targetUrl = `https://${mainHost}${location.pathname}${location.search}${location.hash}`;
+
+      const style = document.createElement('style');
+      style.textContent = `
+        #erbium-mirror-tip{position:fixed;right:16px;bottom:16px;z-index:9999;max-width:min(360px,calc(100vw - 32px));padding:12px 14px;border-radius:12px;border:1px solid var(--sl-color-accent,var(--accent,#ffadc9));background:var(--sl-color-bg-nav,var(--bg-surface,#221620));color:var(--sl-color-white,var(--ink,#ffedf5));box-shadow:0 12px 32px rgba(0,0,0,.28);font:inherit;font-size:13px;line-height:1.5;display:flex;flex-direction:column;gap:8px;animation:emtIn .22s ease-out}
+        #erbium-mirror-tip .emt-msg{margin:0;color:var(--sl-color-white,var(--ink,#ffedf5))}
+        #erbium-mirror-tip .emt-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+        #erbium-mirror-tip .emt-go{display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:8px;background:var(--sl-color-accent,var(--accent,#c83d7b));color:var(--sl-color-black,var(--accent-ink,#1a0d16));font-weight:600;text-decoration:none;font-size:12.5px}
+        #erbium-mirror-tip .emt-go:hover{filter:brightness(1.06)}
+        #erbium-mirror-tip .emt-stay{padding:5px 10px;border-radius:8px;border:1px solid var(--sl-color-hairline,var(--border,#654458));background:transparent;color:var(--sl-color-gray-2,var(--muted,#d3a4ba));font:inherit;font-size:12.5px;cursor:pointer}
+        #erbium-mirror-tip .emt-stay:hover{color:var(--sl-color-white,var(--ink,#ffedf5))}
+        :root[data-theme='light'] #erbium-mirror-tip{background:#fff8fb;color:#3d2232;box-shadow:0 10px 28px rgba(73,43,60,.16)}
+        :root[data-theme='light'] #erbium-mirror-tip .emt-go{color:#fff}
+        @keyframes emtIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+      `;
+      document.head.appendChild(style);
+
+      const box = document.createElement('div');
+      box.id = 'erbium-mirror-tip';
+      box.setAttribute('role', 'status');
+      const msg = document.createElement('p');
+      msg.className = 'emt-msg';
+      msg.textContent = isEn
+        ? 'This mirror loaded slowly. The optimized main site is responding faster right now.'
+        : '检测到当前镜像加载较慢，中国大陆优化站当前响应更快。';
+      const acts = document.createElement('div');
+      acts.className = 'emt-acts';
+      const go = document.createElement('a');
+      go.className = 'emt-go';
+      go.href = targetUrl;
+      go.textContent = isEn ? 'Switch to main site →' : '前往优化站 →';
+      const stay = document.createElement('button');
+      stay.type = 'button';
+      stay.className = 'emt-stay';
+      stay.textContent = isEn ? 'Stay here' : '留在当前站';
+      stay.onclick = () => {
+        try {
+          localStorage.setItem(DISMISS_KEY, String(Date.now() + DISMISS_MS));
+        } catch {}
+        box.remove();
+      };
+      acts.append(go, stay);
+      box.append(msg, acts);
+      document.body.appendChild(box);
+    };
+
+    const probeMainSite = async () => {
+      const nav = performance.getEntriesByType?.('navigation')?.[0];
+      const elapsed = nav
+        ? Math.max(nav.responseEnd - nav.startTime, nav.domContentLoadedEventEnd - nav.startTime, 0)
+        : performance.now();
+      if (elapsed < SLOW_THRESHOLD_MS) return;
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+      const t0 = performance.now();
+      try {
+        await fetch('https://er.zct-studio.cn/version.json', {
+          mode: 'no-cors',
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        const probeMs = performance.now() - t0;
+        if (probeMs < PROBE_FAST_MS) showBanner();
+      } catch {
+        // Main site unreachable or timed out: stay quiet
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    if (document.readyState === 'complete') {
+      setTimeout(probeMainSite, 120);
+    } else {
+      window.addEventListener('load', () => setTimeout(probeMainSite, 120), { once: true });
+    }
+  })();
+</script>

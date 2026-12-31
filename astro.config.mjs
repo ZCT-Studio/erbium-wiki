@@ -7,13 +7,14 @@ import remarkEmbeds from './src/lib/remarkEmbeds.mjs';
 import remarkGithubAlerts from './src/lib/remarkGithubAlerts.mjs';
 import rehypeWikiImages from './src/lib/rehypeWikiImages.mjs';
 import rehypeWikiLinks from './src/lib/rehypeWikiLinks.ts';
+import rehypeDomainPlaceholder from './src/lib/rehypeDomainPlaceholder.mjs';
 import { remarkInlineText, rehypeInlineCopy } from './src/lib/inlineCopy.mjs';
 
 export default defineConfig({
   site: 'https://wiki.er.zct-studio.cn',
   markdown: {
     remarkPlugins: [remarkEmbeds, remarkGithubAlerts, remarkInlineText],
-    rehypePlugins: [rehypeWikiLinks, rehypeWikiImages, rehypeInlineCopy],
+    rehypePlugins: [rehypeWikiLinks, rehypeWikiImages, rehypeInlineCopy, rehypeDomainPlaceholder],
   },
   integrations: [
     wikiImages,

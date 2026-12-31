@@ -10,6 +10,7 @@ import rehypeRaw from 'rehype-raw';
 import rehypeStringify from 'rehype-stringify';
 import remarkGithubAlerts from './remarkGithubAlerts.mjs';
 import rehypeWikiImages from './rehypeWikiImages.mjs';
+import rehypeDomainPlaceholder from './rehypeDomainPlaceholder.mjs';
 import { rehypeInlineCopy } from './inlineCopy.mjs';
 
 const FRAGMENT_CACHE_DIR = path.resolve('node_modules/.astro/erbium-embed-fragments');
@@ -50,6 +51,7 @@ const fragmentProcessor = unified()
   .use(rehypeHeadingIds)
   .use(rehypeWikiImages)
   .use(rehypeInlineCopy)
+  .use(rehypeDomainPlaceholder)
   .use(rehypeStringify, { allowDangerousHtml: true });
 
 function escapeAttr(str) {

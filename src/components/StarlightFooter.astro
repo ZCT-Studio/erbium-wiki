@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import EditLink from 'virtual:starlight/components/EditLink';
 import Pagination from 'virtual:starlight/components/Pagination';
+import MirrorHelper from './MirrorHelper.astro';
 import { getFileContributors } from '../lib/contributors';
 import { getBuildTimeIso, getFileUpdatedInfo, formatLocalizedDateTime } from '../lib/buildInfo';
 
@@ -195,6 +196,8 @@ const crowdinTranslateHref = isEn
   </div>
 </footer>
 
+<MirrorHelper />
+
 <script>
   document.querySelectorAll<HTMLTimeElement>('time[data-local-time]').forEach((el) => {
     const iso = el.dataset.localTime;
@@ -350,6 +353,7 @@ const crowdinTranslateHref = isEn
         }
 
         await runEmbeddedScripts(pendingScripts);
+        (window as unknown as { erbiumApplyDomainLinks?: (scope?: ParentNode) => void }).erbiumApplyDomainLinks?.(el);
         bindClickToLoadImages(el);
         bindSvgZoom(el);
         observeLazyEmbeds(el);
@@ -377,6 +381,7 @@ const crowdinTranslateHref = isEn
       bodyTpl.replaceWith(frag);
     }
 
+    (window as unknown as { erbiumApplyDomainLinks?: (scope?: ParentNode) => void }).erbiumApplyDomainLinks?.(el);
     const iframe = el.querySelector<HTMLIFrameElement>('iframe[data-embed-src], iframe[data-embed-srcdoc]');
     if (iframe) {
       if (iframe.dataset.embedSrcdoc !== undefined) {

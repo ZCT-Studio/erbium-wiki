@@ -47,7 +47,7 @@ description: 了解 Erbium 键位管理模组、支持版本、下载方式、�
 
 不仅如此我们还有通过 GitHub 代理接口搭建的下载站
 
-- [**Erbium Download**](https://er.zct-studio.cn/download)
+- [**Erbium Download**](https://${domain}/download)
 
 ## 怎么为 Erbium 的发展出一份力？
 
@@ -72,7 +72,7 @@ description: 了解 Erbium 键位管理模组、支持版本、下载方式、�
 
 欢迎前往 [GitHub Issues](https://github.com/ZCT-Studio/erbium/issues) 提交反馈
 
-为了方便无法访问 GitHub 的用户，也可以在 [Erbium Issues](https://issues.er.zct-studio.cn) 提交反馈
+为了方便无法访问 GitHub 的用户，也可以在 [Erbium Issues](https://issues.${domain}) 提交反馈
 
 > [!IMPORTANT]
 >

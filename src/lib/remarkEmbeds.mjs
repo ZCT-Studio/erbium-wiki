@@ -898,9 +898,10 @@ async function processWebBlock(children, currentFilePath, isEn, seenIds) {
   if (externalUrl && !config.html && !config.css && !config.js) {
     const showNativeTitle = parseBoolOption(config.title, false);
     const linkEnabled = parseBoolOption(config.link, true);
+    const resolvedExternalUrl = externalUrl.replace(/\$\{domain\}|%24%7Bdomain%7D/gi, 'er.zct-studio.cn');
     let finalTitle = explicitTitle;
     if (!finalTitle && showNativeTitle) {
-      finalTitle = await fetchPageTitle(externalUrl);
+      finalTitle = await fetchPageTitle(resolvedExternalUrl);
     }
 
     return {
@@ -917,7 +918,7 @@ async function processWebBlock(children, currentFilePath, isEn, seenIds) {
         click: clickEnabled,
         isEn,
         bodyChildren: [],
-        placeholderSubtitle: externalUrl,
+        placeholderSubtitle: resolvedExternalUrl,
         iframeAttrs: {
           src: externalUrl,
           sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups',
